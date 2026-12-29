@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0E0C13">
+<title>EvaSong Admin</title>
+<link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="download admin">
+<main>
+  <p><a class="pill" href="/">‹ Back to player</a></p>
+  <h1>Admin Panel</h1>
+  {% if message %}<p role="status"><b>{{ message }}</b></p>{% endif %}
+  {% if not configured %}
+    <p class="muted">The admin panel is off. Add <b>ADMIN_PASSWORD</b> in Koyeb and redeploy.</p>
+  {% elif not signed_in %}
+    <form method="post" action="/admin/login">
+      <input type="password" name="password" placeholder="Admin password" autocomplete="current-password" required>
+      <button class="cta">Sign in</button>
+    </form>
+  {% else %}
+    <h2>APK download link</h2>
+    <p class="muted">Now: <a href="{{ current }}">{{ current }}</a></p>
+    <form method="post" action="/admin/apk">
+      <input type="url" name="url" value="{{ saved }}" placeholder="https://…/dl/1234" pattern="https://.+">
+      <button class="cta">Save link</button>
+      <p><button class="pill" name="reset" value="1" formnovalidate>Use default link</button></p>
+    </form>
+    {% if not permanent %}<p class="muted">⚠️ MONGODB_URI is not set, so this link is lost on the next redeploy.</p>{% endif %}
+    <form method="post" action="/admin/logout"><button class="pill">Sign out</button></form>
+  {% endif %}
+</main>
+</body>
+</html>

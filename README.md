@@ -24,7 +24,9 @@ Without a key the site still works and shows a language mix instead of AI picks.
 | `GEMINI_API_KEY` | AI suggestions |
 | `GEMINI_MODEL` | Optional model override |
 | `JIOSAAVN_API_URL` | Optional music API override |
-| `APK_URL` | Optional new APK download link |
+| `APK_URL` | Default APK download link |
+| `ADMIN_PASSWORD` | Turns on the admin panel at `/admin` (use a long secret) |
+| `MONGODB_URI` | Keeps the link saved in the admin panel across redeploys |
 | `TELEGRAM_URL` | Optional Telegram link |
 
 ## Google sign-in (one time, in the Firebase console)
