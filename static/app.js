@@ -255,17 +255,6 @@ function suggest(refresh = false) {
     }),
   }).then((data) => ({ ...data, songs: data.songs.filter((s) => !state.stats.skipped.includes(label(s))) }));
 }
-function renderArtistCards(box, artists) {
-  box.replaceChildren(...artists.map((artist) => {
-    const avatar = artist.image
-      ? el("img", { src: artist.image, alt: "", loading: "lazy" })
-      : el("i", { textContent: artist.name.charAt(0).toUpperCase() });
-    return el("button", {
-      className: "artist artist-result",
-      onclick: () => openArtist(artist.name, artist.image || ""),
-    }, avatar, el("span", { textContent: artist.name }));
-  }));
-}
 function renderCards(box, songs, emptyText = "") {
   box.replaceChildren(...songs.map((song, i) => {
     const card = el("button", { className: "card song", onclick: () => playFrom(songs, i) },
@@ -424,32 +413,23 @@ async function loadRandomSuggestions() {
     if (id === randomRequest) renderCards(box, [], "Couldn't load suggestions. Try again.");
   }
 }
-async function openArtist(name, initialImage = "") {
+async function openArtist(name) {
   const artist = (name || "").trim();
   if (!artist) return;
   $("artistName").textContent = artist;
   $("artistBio").textContent = "Popular songs and releases";
-  $("artistPhoto").src = initialImage || "";
+  $("artistPhoto").src = "";
   $("artistPhoto").alt = artist + " profile picture";
   $("artistFollow").textContent = state.follows.includes(artist) ? "Following" : "Follow";
   renderList($("artistSongs"), [], "Loading artist songs…");
   show("artist");
   const id = ++artistRequest;
   try {
-    const [artistData, songData] = await Promise.all([
-      getJson("/api/artists?q=" + encodeURIComponent(artist) + "&limit=10").catch(() => ({ artists: [] })),
-      getJson("/api/search?q=" + encodeURIComponent(artist)),
-    ]);
+    const data = await getJson("/api/search?q=" + encodeURIComponent(artist));
     if (id !== artistRequest) return;
-    const exact = (artistData.artists || []).find((item) =>
-      item.name.toLowerCase() === artist.toLowerCase()
-    );
-    const image = exact?.image || artistData.artists?.[0]?.image || initialImage;
-    if (image) $("artistPhoto").src = image;
-    const songs = songData.songs.filter((song) =>
-      song.artist.toLowerCase().includes(artist.toLowerCase())
-    );
-    const popular = songs.length ? songs : songData.songs;
+    const songs = data.songs.filter((song) => song.artist.toLowerCase().includes(artist.toLowerCase()));
+    const popular = songs.length ? songs : data.songs;
+    if (popular[0]?.image) $("artistPhoto").src = popular[0].image;
     $("artistBio").textContent = popular.length ? popular.length + " tracks found" : "Artist music";
     renderList($("artistSongs"), popular, "No songs found for this artist.");
   } catch (_) {
@@ -475,18 +455,9 @@ async function search(query) {
   const id = ++searchRequest;
   $("q").value = query;
   renderList($("results"), [], "Searching…");
-  $("artistSearchBox").hidden = true;
-  $("artistSearchResults").replaceChildren();
   try {
-    const [data, artistData] = await Promise.all([
-      getJson("/api/search?q=" + encodeURIComponent(query)),
-      getJson("/api/artists?q=" + encodeURIComponent(query) + "&limit=12").catch(() => ({ artists: [] })),
-    ]);
-    if (id !== searchRequest) return;
-    renderList($("results"), data.songs, "No songs found.");
-    const artists = artistData.artists || [];
-    $("artistSearchBox").hidden = !artists.length;
-    if (artists.length) renderArtistCards($("artistSearchResults"), artists);
+    const data = await getJson("/api/search?q=" + encodeURIComponent(query));
+    if (id === searchRequest) renderList($("results"), data.songs, "No songs found.");
   } catch (_) {
     if (id === searchRequest) renderList($("results"), [], "Search failed. Try again.");
   }
