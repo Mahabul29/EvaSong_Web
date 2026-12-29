@@ -441,16 +441,6 @@ function openSheet(title) {
 }
 $("sheetClose").onclick = () => ($("sheet").hidden = true);
 $("sheet").onclick = (e) => { if (e.target === $("sheet")) $("sheet").hidden = true; };
-/* Monetag ad tag for Up Next: loaded once, when the list is long enough to have a 7th song. */
-let upNextAd = false;
-function loadUpNextAd() {
-  if (upNextAd) return;
-  upNextAd = true;
-  const tag = document.createElement("script");
-  tag.dataset.zone = "12335694";
-  tag.src = "https://nap5k.com/tag.min.js";
-  document.body.append(tag);
-}
 async function showQueue() {
   openSheet("Up Next");
   if (state.repeat !== 1 && state.queue.length - state.index < 15) {
@@ -460,7 +450,6 @@ async function showQueue() {
   }
   const upcoming = state.queue.slice(state.index);
   renderList($("sheetBody"), upcoming, "Nothing queued.");
-  if (upcoming.length >= 7) loadUpNextAd();
   // Keep the same queue when a row is tapped.
   $("sheetBody").querySelectorAll(".song").forEach((row, i) => (row.onclick = () => {
     state.index += i;
