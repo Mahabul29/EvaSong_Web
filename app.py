@@ -18,7 +18,7 @@ app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODELS = [m for m in (os.getenv("GEMINI_MODEL", "").strip(), "gemini-flash-latest", "gemini-2.5-flash") if m]
+GEMINI_MODELS = [m for m in (os.getenv("GEMINI_MODEL", "").strip(), "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-3.6-flash") if m]
 APK_URL = os.getenv("APK_URL", "https://systematic-kelsy-mahavayst-c729839e.koyeb.app/dl/8046")
 TELEGRAM_URL = os.getenv("TELEGRAM_URL", "https://t.me/+8pRE58uYZZIzYjJl")
 
@@ -328,7 +328,7 @@ def gemini_picks(prompt):
         try:
             r = requests.post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                headers={"x-goog-api-key": GEMINI_API_KEY}, json=body, timeout=30)
+                headers={"x-goog-api-key": GEMINI_API_KEY}, json=body, timeout=25)
             if not r.ok:
                 app.logger.warning("Gemini %s returned HTTP %s", model, r.status_code)
                 continue
@@ -342,8 +342,8 @@ def gemini_picks(prompt):
             picks = [p for p in picks if p[0]]
             if picks:
                 return picks
-        except (requests.RequestException, ValueError, KeyError, IndexError, TypeError):
-            app.logger.warning("Gemini %s failed", model)
+        except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as error:
+            app.logger.warning("Gemini %s failed: %s", model, type(error).__name__)
     return []
 
 
