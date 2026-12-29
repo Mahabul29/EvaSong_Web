@@ -93,6 +93,8 @@ try {
       state.follows = [];
       state.history = [];
       for (const key of ["liked", "follows", "history"]) save(key, []);
+      state.stats = { artists: {}, skipped: [] };
+      save("stats", state.stats);
       save("owner", null);
     }
     await A.signOut(auth);

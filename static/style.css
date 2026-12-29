@@ -100,3 +100,5 @@ body.download .a2hs{bottom:12px}
 .a2hs span{color:var(--soft);font-size:.78rem}
 .a2hs .add{padding:9px 18px;border-radius:99px;background:var(--grad);font-weight:700}
 .a2hs .x{padding:8px;color:var(--soft)}
+.mini:not([hidden])~.a2hs{bottom:calc(140px + env(safe-area-inset-bottom))}
+#chips{padding-top:12px}

@@ -12,12 +12,12 @@ function save(key, value) {
 const state = {
   liked: load("liked", []), history: load("history", []), follows: load("follows", []),
   played: load("played", 0), lang: load("lang", "Hindi"), ui: load("ui", "en"),
-  quality: load("quality", 160), playlists: load("playlists", []), home: "home", shuffle: false, repeat: 0, profile: load("profile", { name: "Listener", user: "" }),
+  quality: load("quality", 160), playlists: load("playlists", []), langs: load("langs", ["Hindi", "English"]), stats: load("stats", { artists: {}, skipped: [] }), shuffle: false, repeat: 0, profile: load("profile", { name: "Listener", user: "" }),
   queue: [], index: -1, mix: [], tab: "liked", fails: 0,
 };
 
 const HI = {
-  home: "होम", playlists: "प्लेलिस्ट", forYou: "आपके लिए कलाकार", recent: "हाल में चलाए गए", favorites: "आपके पसंदीदा", trending: "ट्रेंडिंग", newSongs: "नए गाने",
+  addLang: "+ भाषा जोड़ें", playlists: "प्लेलिस्ट", forYou: "आपके लिए कलाकार", recent: "हाल में चलाए गए", favorites: "आपके पसंदीदा", trending: "ट्रेंडिंग", newSongs: "नए गाने",
   getApp: "ऐप डाउनलोड करें", other: "अन्य", refresh: "रीफ़्रेश", edit: "बदलें", likes: "पसंद", following: "फ़ॉलोइंग",
   played: "चलाए गए", likedTab: "पसंदीदा गाने", artistsTab: "कलाकार", historyTab: "इतिहास", settings: "सेटिंग्स",
   musicLang: "गानों की भाषा", appLang: "ऐप की भाषा", quality: "ऑडियो क्वालिटी", sleep: "स्लीप टाइमर",
@@ -66,6 +66,30 @@ function streamUrl(song) {
   const sorted = [...song.urls].sort((a, b) => a.kbps - b.kbps);
   return (sorted.filter((u) => u.kbps <= state.quality).pop() || sorted[0]).url;
 }
+/* What the listener really does: finished-ish plays raise an artist, quick skips lower it. */
+let nowPlaying = null;
+let counted = false;
+let newListens = 0;
+const label = (s) => `${s.title} - ${firstArtist(s)}`;
+function score(song, points) {
+  const name = firstArtist(song);
+  state.stats.artists[name] = (state.stats.artists[name] || 0) + points;
+  save("stats", state.stats);
+}
+const topArtists = () => Object.entries(state.stats.artists).filter(([, v]) => v > 0)
+  .sort((a, b) => b[1] - a[1]).slice(0, 8).map(([name]) => name);
+function noteSkip() {
+  if (!nowPlaying || counted || audio.error || audio.currentTime <= 0 || audio.currentTime >= 20) return;
+  state.stats.skipped = [label(nowPlaying), ...state.stats.skipped.filter((s) => s !== label(nowPlaying))].slice(0, 30);
+  score(nowPlaying, -1);
+}
+function noteListen() {
+  if (counted || !nowPlaying || audio.currentTime < Math.min(30, (audio.duration || 60) / 2)) return;
+  counted = true;
+  newListens++;
+  state.stats.skipped = state.stats.skipped.filter((s) => s !== label(nowPlaying));
+  score(nowPlaying, 2);
+}
 function playFrom(list, index) {
   state.queue = [...list];
   state.index = index;
@@ -75,6 +99,9 @@ function playFrom(list, index) {
 function start() {
   const song = current();
   if (!song) return;
+  noteSkip();
+  nowPlaying = song;
+  counted = false;
   audio.src = streamUrl(song);
   audio.play().catch(() => {});
   state.history = [song, ...state.history.filter((s) => s.id !== song.id)].slice(0, 50);
@@ -144,6 +171,7 @@ audio.onerror = () => {
   next();
 };
 audio.ontimeupdate = () => {
+  noteListen();
   $("cur").textContent = fmt(audio.currentTime);
   $("dur").textContent = fmt(audio.duration);
   $("miniBar").style.width = audio.duration ? `${(audio.currentTime / audio.duration) * 100}%` : "0";
@@ -163,15 +191,15 @@ async function getJson(url, options) {
   return res.json();
 }
 function suggest(refresh = false) {
-  const line = (s) => `${s.title} - ${firstArtist(s)}`;
   return getJson("/api/suggest", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      language: state.lang, refresh, liked: state.liked.slice(0, 20).map(line),
-      recent: state.history.slice(0, 20).map(line), artists: state.follows.slice(0, 10),
+      language: state.lang, refresh, liked: state.liked.slice(0, 20).map(label),
+      recent: state.history.slice(0, 20).map(label), skipped: state.stats.skipped.slice(0, 20),
+      artists: [...new Set([...topArtists(), ...state.follows])].slice(0, 10),
     }),
-  });
+  }).then((data) => ({ ...data, songs: data.songs.filter((s) => !state.stats.skipped.includes(label(s))) }));
 }
 function renderCards(box, songs, emptyText = "") {
   box.replaceChildren(...songs.map((song, i) => {
@@ -204,19 +232,23 @@ async function loadShelves(id) {
       .catch(() => { if (id === homeRequest) render($(box), [], "Couldn't load songs."); });
   }
 }
-async function loadHome(refresh = false) {
-  const id = ++homeRequest;
+async function loadSuggestions(id, refresh) {
+  newListens = 0;
   renderCards($("mix"), [], "Finding songs for you…");
-  if (!refresh) loadShelves(id);
   try {
     const data = await suggest(refresh);
     if (id !== homeRequest) return; // the language changed meanwhile
     state.mix = data.songs;
-    $("mixTitle").textContent = data.source === "ai" ? "AI Suggestions for you" : `${state.lang} mix`;
+    $("mixTitle").textContent = data.source === "mix" ? `${state.lang} mix` : "Suggested for You";
     renderCards($("mix"), state.mix, "No songs found. Tap Refresh to try again.");
   } catch (_) {
     if (id === homeRequest) renderCards($("mix"), [], "Couldn't load songs. Tap Refresh to try again.");
   }
+}
+function loadHome() {
+  const id = ++homeRequest;
+  loadShelves(id);
+  loadSuggestions(id, false);
 }
 function greet() {
   const hour = new Date().getHours();
@@ -226,7 +258,7 @@ function greet() {
 }
 
 /* ---------- playlists ---------- */
-function savePlaylists() { save("playlists", state.playlists); renderHomeTab(); }
+function savePlaylists() { save("playlists", state.playlists); renderMe(); }
 function newPlaylist(song) {
   const name = prompt("Playlist name")?.trim().slice(0, 40);
   if (!name) return false;
@@ -245,21 +277,6 @@ function openPlaylist(list) {
     $("sheet").hidden = true;
   } }));
 }
-function renderHomeTab() {
-  document.querySelectorAll("#homeTabs button").forEach((b) => b.classList.toggle("on", b.dataset.home === state.home));
-  $("homeMain").hidden = state.home !== "home";
-  $("homeList").hidden = state.home === "home";
-  if (state.home === "liked") renderList($("homeList"), state.liked, "Like songs by tapping the heart in the player.");
-  if (state.home === "playlists") {
-    $("homeList").replaceChildren(
-      el("button", { className: "setting", textContent: "＋ New playlist", onclick: () => newPlaylist() }),
-      ...state.playlists.map((list) => el("button", {
-        className: "setting", textContent: `${list.name} (${list.songs.length})`, onclick: () => openPlaylist(list),
-      })));
-  }
-}
-document.querySelectorAll("#homeTabs button").forEach((b) => (b.onclick = () => { state.home = b.dataset.home; renderHomeTab(); }));
-
 /* ---------- sheet: queue and add to playlist ---------- */
 function openSheet(title) {
   $("sheetTitle").textContent = title;
@@ -299,16 +316,30 @@ function setLanguage(lang) {
   loadHome();
 }
 function markLanguage() {
-  const other = !["Hindi", "English"].includes(state.lang);
-  document.querySelectorAll("#chips button, #moreChips button").forEach((b) =>
-    b.classList.toggle("on", b.dataset.lang === state.lang || (other && b.dataset.lang === "other")));
-  $("moreChips").hidden = !other;
+  if (!state.langs.includes(state.lang)) state.langs.push(state.lang);
+  save("langs", state.langs);
+  $("chips").replaceChildren(
+    ...state.langs.map((l) => el("button", { textContent: l, className: l === state.lang ? "on" : "", onclick: () => setLanguage(l) })),
+    el("button", { textContent: state.ui === "hi" ? HI.addLang : "+ Add Language", onclick: showAddLanguage }));
   $("setLang").value = state.lang;
 }
-document.querySelectorAll("#chips button, #moreChips button").forEach((b) => (b.onclick = () => {
-  if (b.dataset.lang === "other") $("moreChips").hidden = !$("moreChips").hidden;
-  else setLanguage(b.dataset.lang);
-}));
+function showAddLanguage() {
+  openSheet("Add Language");
+  const all = [...$("setLang").options].map((o) => o.value);
+  const rows = all.filter((l) => !state.langs.includes(l)).map((l) => el("button", {
+    className: "setting", textContent: "＋ " + l,
+    onclick: () => { $("sheet").hidden = true; setLanguage(l); },
+  }));
+  const removable = state.langs.filter((l) => !["Hindi", "English"].includes(l)).map((l) => el("button", {
+    className: "setting danger", textContent: "Remove " + l,
+    onclick: () => {
+      $("sheet").hidden = true;
+      state.langs = state.langs.filter((x) => x !== l);
+      if (state.lang === l) setLanguage("Hindi"); else markLanguage();
+    },
+  }));
+  $("sheetBody").append(...rows, ...removable);
+}
 
 /* ---------- search ---------- */
 let searchRequest = 0;
@@ -337,10 +368,16 @@ function renderMe() {
   $("sFollow").textContent = state.follows.length;
   $("sPlayed").textContent = state.played;
   renderShelves();
-  renderHomeTab();
   greet();
   document.querySelectorAll("#meTabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === state.tab));
   if (state.tab === "liked") renderList($("meList"), state.liked, "Like songs by tapping the heart in the player.");
+  else if (state.tab === "playlists") {
+    $("meList").replaceChildren(
+      el("button", { className: "setting", textContent: "＋ New playlist", onclick: () => newPlaylist() }),
+      ...state.playlists.map((list) => el("button", {
+        className: "setting", textContent: `${list.name} (${list.songs.length})`, onclick: () => openPlaylist(list),
+      })));
+  }
   else if (state.tab === "history") renderList($("meList"), state.history, "Songs you listen to will appear here.");
   else {
     $("meList").replaceChildren(...state.follows.map((name) => el("button", {
@@ -426,12 +463,13 @@ function show(view) {
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
   history.replaceState(null, "", "#" + view);
   scrollTo(0, 0);
+  if (view === "music" && newListens >= 3) loadSuggestions(homeRequest, false);
 }
 document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => show(b.dataset.view)));
-$("refresh").onclick = () => loadHome(true);
+$("refresh").onclick = () => loadSuggestions(++homeRequest, true);
 $("setLang").onchange = (e) => setLanguage(e.target.value);
 $("setUi").value = state.ui;
-$("setUi").onchange = (e) => { state.ui = e.target.value; save("ui", state.ui); applyUiLanguage(); };
+$("setUi").onchange = (e) => { state.ui = e.target.value; save("ui", state.ui); applyUiLanguage(); markLanguage(); };
 $("setQuality").value = state.quality;
 $("setQuality").onchange = (e) => { state.quality = Number(e.target.value); save("quality", state.quality); toast("Applies from the next song"); };
 let sleepTimer;

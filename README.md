@@ -2,7 +2,7 @@
 
 The EvaSong music player as a website (Flask).
 
-- Music: language chips (Hindi, English, Other) and AI song suggestions
+- Music: language chips (Hindi, English, Add Language) and suggestions based on what you play and skip
 - Search, Me (profile, liked songs, artists, history), Settings
 - Download App page for the Android APK
 - Installable web app (Settings or Download page, then Install web app)

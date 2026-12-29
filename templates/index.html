@@ -23,32 +23,19 @@
   <section id="view-music" class="view">
     <h2 class="greet">Good <em id="greetWord">Morning</em> 👋</h2>
     <p class="muted" id="greetSub">What do you want to listen to?</p>
-    <div class="chips" id="homeTabs">
-      <button data-home="home" data-t="home">Home</button>
-      <button data-home="playlists" data-t="playlists">Playlists</button>
-      <button data-home="liked" data-t="likedTab">Liked Songs</button>
-    </div>
+    <div class="chips small" id="chips"></div>
     <div id="homeMain">
-      <div class="chips small" id="chips">
-        <button data-lang="Hindi">Hindi</button>
-        <button data-lang="English">English</button>
-        <button data-lang="other" data-t="other">Other</button>
-      </div>
-      <div class="chips small" id="moreChips" hidden>
-        {% for l in languages if l not in ['Hindi', 'English'] %}<button data-lang="{{ l }}">{{ l }}</button>{% endfor %}
-      </div>
-      <div id="artistBox"><h2 class="sec" data-t="forYou">Artists For You</h2><div id="artistRow" class="cards"></div></div>
-      <div id="recentBox"><h2 class="sec" data-t="recent">Recently Played</h2><div id="recentRow" class="cards"></div></div>
-      <div id="favBox"><h2 class="sec" data-t="favorites">Your Favorites</h2><div id="favRow" class="cards"></div></div>
       <div class="row-title">
-        <h2 id="mixTitle">AI Suggestions for you</h2>
+        <h2 id="mixTitle">Suggested for You</h2>
         <button class="pill" id="refresh" data-t="refresh">Refresh</button>
       </div>
       <div id="mix" class="cards"></div>
+      <div id="artistBox"><h2 class="sec" data-t="forYou">Artists For You</h2><div id="artistRow" class="cards"></div></div>
+      <div id="recentBox"><h2 class="sec" data-t="recent">Recently Played</h2><div id="recentRow" class="cards"></div></div>
+      <div id="favBox"><h2 class="sec" data-t="favorites">Your Favorites</h2><div id="favRow" class="cards"></div></div>
       <h2 class="sec" data-t="trending">Trending Now</h2><div id="trendRow" class="cards"></div>
       <h2 class="sec" data-t="newSongs">New Releases</h2><div id="newList" class="list"></div>
     </div>
-    <div id="homeList" class="list" hidden></div>
   </section>
 
   <section id="view-search" class="view" hidden>
@@ -74,6 +61,7 @@
     </div>
     <div class="chips" id="meTabs">
       <button data-tab="liked" data-t="likedTab">Liked Songs</button>
+      <button data-tab="playlists" data-t="playlists">Playlists</button>
       <button data-tab="artists" data-t="artistsTab">Artists</button>
       <button data-tab="history" data-t="historyTab">History</button>
     </div>
