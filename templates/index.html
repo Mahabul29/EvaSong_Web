@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0C13">
+<title>EvaSong</title>
+<link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-telegram="{{ telegram }}">
+<header>
+  <a class="brand" href="/download" aria-label="Download the EvaSong app">
+    <img src="{{ url_for('static', filename='logo.png') }}" alt="">
+    <span>EvaSong</span>
+  </a>
+  <a class="pill accent" href="/download" data-t="getApp">Download App</a>
+</header>
+
+<main>
+  <section id="view-music" class="view">
+    <div class="chips" id="chips">
+      <button data-lang="Hindi">Hindi</button>
+      <button data-lang="English">English</button>
+      <button data-lang="other" data-t="other">Other</button>
+    </div>
+    <div class="chips small" id="moreChips" hidden>
+      {% for l in languages if l not in ['Hindi', 'English'] %}<button data-lang="{{ l }}">{{ l }}</button>{% endfor %}
+    </div>
+    <div id="hero" class="hero"></div>
+    <div class="row-title">
+      <h2 id="mixTitle">AI Suggestions for you</h2>
+      <button class="pill" id="refresh" data-t="refresh">Refresh</button>
+    </div>
+    <div id="mix" class="list"></div>
+  </section>
+
+  <section id="view-search" class="view" hidden>
+    <form id="searchForm" role="search">
+      <input id="q" type="search" placeholder="Search songs, artists, moods…" autocomplete="off">
+    </form>
+    <div class="chips small" id="cats"></div>
+    <div id="results" class="list"></div>
+  </section>
+
+  <section id="view-me" class="view" hidden>
+    <div class="profile">
+      <div class="avatar" id="avatar">E</div>
+      <div><h2 id="pName">Listener</h2><p id="pUser" class="muted"></p></div>
+      <button class="pill" id="editProfile" data-t="edit">Edit</button>
+    </div>
+    <div class="stats">
+      <div><b id="sLikes">0</b><span data-t="likes">Likes</span></div>
+      <div><b id="sFollow">0</b><span data-t="following">Following</span></div>
+      <div><b id="sPlayed">0</b><span data-t="played">Played</span></div>
+    </div>
+    <div class="chips" id="meTabs">
+      <button data-tab="liked" data-t="likedTab">Liked Songs</button>
+      <button data-tab="artists" data-t="artistsTab">Artists</button>
+      <button data-tab="history" data-t="historyTab">History</button>
+    </div>
+    <div id="meList" class="list"></div>
+  </section>
+
+  <section id="view-settings" class="view" hidden>
+    <h2 data-t="settings">Settings</h2>
+    <label class="setting"><span data-t="musicLang">Music language</span>
+      <select id="setLang">{% for l in languages %}<option>{{ l }}</option>{% endfor %}</select></label>
+    <label class="setting"><span data-t="appLang">App language</span>
+      <select id="setUi"><option value="en">English</option><option value="hi">हिन्दी</option></select></label>
+    <label class="setting"><span data-t="quality">Audio quality</span>
+      <select id="setQuality">
+        <option value="48">48 kbps</option><option value="96">96 kbps</option>
+        <option value="160">160 kbps</option><option value="320">320 kbps</option>
+      </select></label>
+    <label class="setting"><span data-t="sleep">Sleep timer</span>
+      <select id="setSleep">
+        <option value="0">Off</option><option value="15">15 min</option>
+        <option value="30">30 min</option><option value="60">60 min</option>
+      </select></label>
+    <button class="setting" id="share" data-t="share">Share EvaSong</button>
+    <a class="setting" href="/download" data-t="getApp">Download App</a>
+    <a class="setting" href="{{ telegram }}" target="_blank" rel="noopener" data-t="telegram">Join Telegram</a>
+    <button class="setting danger" id="clearData" data-t="clear">Clear my data</button>
+    <p class="muted" data-t="about">EvaSong: discover and stream songs. Your library is saved only in this browser.</p>
+  </section>
+</main>
+
+<div id="mini" class="mini" hidden>
+  <img id="miniImg" alt="">
+  <button id="openPlayer" class="meta"><b id="miniTitle"></b><span id="miniArtist"></span></button>
+  <button id="miniPlay" aria-label="Play or pause">▶</button>
+  <button id="miniNext" aria-label="Next song">⏭</button>
+</div>
+
+<div id="player" class="player" hidden>
+  <button class="pill" id="closePlayer">⌄ Close</button>
+  <img id="bigImg" alt="">
+  <h2 id="bigTitle"></h2>
+  <button id="bigArtist" class="link"></button>
+  <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+  <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+  <div class="controls">
+    <button id="like" aria-label="Like">♡</button>
+    <button id="prev" aria-label="Previous song">⏮</button>
+    <button id="play" class="big" aria-label="Play or pause">▶</button>
+    <button id="next" aria-label="Next song">⏭</button>
+    <button id="follow" class="pill">Follow</button>
+  </div>
+</div>
+
+<div id="toast" role="status" hidden></div>
+
+<nav>
+  <button data-view="music"><i>♫</i><span data-t="music">Music</span></button>
+  <button data-view="search"><i>⌕</i><span data-t="search">Search</span></button>
+  <button data-view="me"><i>☺</i><span data-t="me">Me</span></button>
+  <button data-view="settings"><i>⚙</i><span data-t="settings">Settings</span></button>
+</nav>
+
+<audio id="audio" preload="metadata"></audio>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
