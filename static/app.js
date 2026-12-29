@@ -332,14 +332,18 @@ async function loadShelves(id) {
 async function loadSuggestions(id, refresh) {
   newListens = 0;
   renderCards($("mix"), [], "Finding songs for you…");
+  renderAi("Finding songs for you…");
   try {
     const data = await suggest(refresh);
     if (id !== homeRequest) return; // the language changed meanwhile
     state.mix = data.songs;
     $("mixTitle").textContent = data.source === "mix" ? `${state.lang} mix` : "Suggested for You";
     renderCards($("mix"), state.mix, "No songs found. Tap Refresh to try again.");
+    renderAi();
   } catch (_) {
-    if (id === homeRequest) renderCards($("mix"), [], "Couldn't load songs. Tap Refresh to try again.");
+    if (id !== homeRequest) return;
+    renderCards($("mix"), [], "Couldn't load songs. Tap Refresh to try again.");
+    renderAi("Couldn't load suggestions. Tap ⟳ to try again.");
   }
 }
 function loadHome() {
@@ -482,24 +486,7 @@ navigator.serviceWorker?.addEventListener("message", (e) => {
 navigator.serviceWorker?.startMessages();
 drawLikeNotify();
 
-/* ---------- search and random discovery ---------- */
-const randomQueries = ["Romantic Hindi songs", "Latest English hits", "Punjabi hits", "Assamese songs", "Bengali hits", "Lo-fi music", "Party songs", "90s classics", "Indie pop", "Acoustic songs"];
-let randomRequest = 0;
-async function loadRandomSuggestions() {
-  const id = ++randomRequest;
-  const box = $("randomPicks");
-  if (!box) return;
-  renderCards(box, [], "Finding something new…");
-  const query = randomQueries[Math.floor(Math.random() * randomQueries.length)];
-  try {
-    const data = await getJson("/api/search?q=" + encodeURIComponent(query));
-    if (id !== randomRequest) return;
-    const songs = data.songs.slice().sort(() => Math.random() - 0.5).slice(0, 8);
-    renderCards(box, songs, "No suggestions right now. Tap Surprise me.");
-  } catch (_) {
-    if (id === randomRequest) renderCards(box, [], "Couldn't load suggestions. Try again.");
-  }
-}
+/* ---------- search (like the app's Explore screen) ---------- */
 async function openArtist(name) {
   const artist = (name || "").trim();
   if (!artist) return;
@@ -538,21 +525,77 @@ $("artistFollow").onclick = () => {
   renderMe();
   toast(following ? "Unfollowed " + name : "Following " + name);
 };
-$("randomAgain").onclick = loadRandomSuggestions;
 let searchRequest = 0;
+function renderAi(message) {
+  if (message) renderList($("searchAi"), [], message);
+  else renderList($("searchAi"), state.mix.slice(0, 12), "No suggestions right now. Tap ⟳ to try again.");
+}
+let trendLang = null;
+async function loadTrending() {
+  const lang = state.lang;
+  if (trendLang === lang) return;
+  trendLang = lang;
+  renderList($("trendList"), [], "Loading…");
+  try {
+    const data = await getJson("/api/trending?language=" + encodeURIComponent(lang));
+    if (trendLang !== lang) return;
+    if (!data.songs.length) trendLang = null; // try again next time
+    renderList($("trendList"), data.songs, "No trending songs right now.");
+    $("trendList").querySelectorAll(".song").forEach((row, i) => row.prepend(el("b", { className: "rank", textContent: i + 1 })));
+  } catch (_) {
+    if (trendLang !== lang) return;
+    trendLang = null;
+    renderList($("trendList"), [], "Couldn't load trending songs.");
+  }
+}
+function showExplore() {
+  searchRequest++;
+  clearTimeout(typing);
+  $("explore").hidden = false;
+  $("found").hidden = true;
+  document.querySelectorAll("#cats button").forEach((b) => b.classList.remove("on"));
+}
+function showArtists(artists) {
+  $("resultArtists").replaceChildren(...artists.slice(0, 10).map((a) => {
+    if (a.image) photos.set(a.name, Promise.resolve(a.image));
+    return artistCircle(a.name);
+  }));
+  $("artistFound").hidden = !artists.length;
+}
+let typing;
 async function search(query) {
-  if (!query) return;
+  if (!query) return showExplore();
+  clearTimeout(typing);
   const id = ++searchRequest;
   $("q").value = query;
+  $("explore").hidden = true;
+  $("found").hidden = false;
+  $("foundTitle").textContent = `Songs for "${query}"`;
+  $("artistFound").hidden = true;
+  document.querySelectorAll("#cats button").forEach((b) => b.classList.toggle("on", b.textContent === query));
   renderList($("results"), [], "Searching…");
+  const q = encodeURIComponent(query);
+  const artists = getJson("/api/artists?q=" + q).then((d) => d.artists).catch(() => []);
   try {
-    const data = await getJson("/api/search?q=" + encodeURIComponent(query));
-    if (id === searchRequest) renderList($("results"), data.songs, "No songs found.");
+    const { songs } = await getJson("/api/search?q=" + q);
+    if (id !== searchRequest) return;
+    renderList($("results"), songs, "No matching songs found.");
+    const found = await artists;
+    if (id !== searchRequest) return;
+    showArtists(found.length ? found : [...new Set(songs.map(firstArtist))].map((name) => ({ name })));
   } catch (_) {
     if (id === searchRequest) renderList($("results"), [], "Search failed. Try again.");
   }
 }
 $("searchForm").onsubmit = (e) => { e.preventDefault(); search($("q").value.trim()); $("q").blur(); };
+// Search while typing, after a short pause (same 400 ms as the app).
+$("q").oninput = () => {
+  clearTimeout(typing);
+  const query = $("q").value.trim();
+  if (!query) return showExplore();
+  typing = setTimeout(() => search(query), 400);
+};
+$("aiRefresh").onclick = () => loadSuggestions(++homeRequest, true);
 ["Romantic", "Punjabi", "Lo-fi", "Party", "Sad songs", "English pop", "Devotional", "Retro", "Workout"]
   .forEach((c) => $("cats").append(el("button", { textContent: c, onclick: () => search(c) })));
 
@@ -669,11 +712,10 @@ function show(view) {
   history.replaceState(null, "", "#" + view);
   scrollTo(0, 0);
   if (view === "music" && newListens >= 3) loadSuggestions(homeRequest, false);
-  if (view === "search") loadRandomSuggestions();
+  if (view === "search") loadTrending();
 }
 document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => show(b.dataset.view)));
 $("refresh").onclick = () => loadSuggestions(++homeRequest, true);
-$("randomAgain").onclick = loadRandomSuggestions;
 $("setLang").onchange = (e) => setLanguage(e.target.value);
 $("setUi").value = state.ui;
 $("setUi").onchange = (e) => { state.ui = e.target.value; save("ui", state.ui); applyUiLanguage(); markLanguage(); };

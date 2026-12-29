@@ -435,6 +435,25 @@ def api_artist_photo():
     return jsonify(image=artist_photo(name) if name else "")
 
 
+@app.get("/api/trending")
+def api_trending():
+    """Built once a day per language, like the app's Trending Now."""
+    language = request.args.get("language")
+    language = language if language in LANGUAGES else "Hindi"
+    today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 19800))  # India date
+    return jsonify(songs=cached(("trending", language, today), 86400, lambda: random_songs(language)))
+
+
+@app.get("/api/artists")
+def api_artists():
+    query = request.args.get("q", "").strip()[:80]
+    if not query:
+        return jsonify(artists=[])
+    found = cached(("artists", query.lower()), 3600,
+                   lambda: api_get("/api/search/artists", {"query": query, "limit": 10}, parse_artists))
+    return jsonify(artists=[a for a in found if a["name"]][:10])
+
+
 @app.get("/api/upnext")
 def api_upnext():
     language = request.args.get("language")

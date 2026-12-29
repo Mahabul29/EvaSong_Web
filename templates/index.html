@@ -42,10 +42,18 @@
     <form id="searchForm" role="search">
       <input id="q" type="search" placeholder="Search songs, artists, moods…" autocomplete="off">
     </form>
-    <div class="row-title"><h2>Random Suggestions</h2><button class="pill" id="randomAgain">Surprise me</button></div>
-    <div id="randomPicks" class="cards"></div>
     <div class="chips small" id="cats"></div>
-    <div id="results" class="list"></div>
+    <div id="explore">
+      <div class="row-title"><h2>✨ AI Suggestions for you</h2><button class="pill" id="aiRefresh" aria-label="Refresh suggestions">⟳</button></div>
+      <div id="searchAi" class="list"></div>
+      <h2 class="sec" data-t="trending">Trending Now</h2>
+      <div id="trendList" class="list"></div>
+    </div>
+    <div id="found" hidden>
+      <div id="artistFound"><h2 class="sec">Artists</h2><div id="resultArtists" class="cards"></div></div>
+      <h2 class="sec" id="foundTitle"></h2>
+      <div id="results" class="list"></div>
+    </div>
   </section>
 
   <section id="view-artist" class="view" hidden>
