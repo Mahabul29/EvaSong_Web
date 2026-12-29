@@ -111,3 +111,14 @@ body.download .a2hs{bottom:12px}
 .a2hs .x{padding:8px;color:var(--soft)}
 .mini:not([hidden])~.a2hs{bottom:calc(140px + env(safe-area-inset-bottom))}
 #chips{padding-top:12px}
+
+
+/* Artist profile and discovery */
+.artist-back{margin:12px 0 4px}
+.artist-profile{display:flex;align-items:center;gap:18px;padding:18px 0 12px}
+.artist-profile>img{width:116px;height:116px;flex:none;border-radius:50%;object-fit:cover;background:var(--raised);border:2px solid var(--line)}
+.artist-info{min-width:0}
+.artist-info h1{font-size:1.5rem;line-height:1.2;margin:3px 0 7px;overflow-wrap:anywhere}
+.artist-info .pill{margin-top:10px}
+#artistSongs{padding-bottom:24px}
+@media(max-width:420px){.artist-profile{gap:12px}.artist-profile>img{width:92px;height:92px}.artist-info h1{font-size:1.25rem}}
