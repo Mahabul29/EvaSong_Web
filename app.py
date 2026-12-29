@@ -406,12 +406,34 @@ def apk():
     return redirect(APK_URL)
 
 
+def gemini_status():
+    """One tiny Gemini call. Cached for 10 minutes so visitors can't use up the quota."""
+    def build():
+        if not GEMINI_API_KEY:
+            return "no key"
+        result = "not reachable"
+        for model in GEMINI_MODELS:
+            try:
+                r = requests.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                    headers={"x-goog-api-key": GEMINI_API_KEY},
+                    json={"contents": [{"parts": [{"text": "Say OK"}]}]}, timeout=15)
+            except requests.RequestException:
+                continue
+            if r.ok:
+                return f"working ({model})"
+            result = f"error HTTP {r.status_code}"
+        return result
+    return cached(("gemini-status",), 600, build)
+
+
 @app.get("/health")
 def health():
     status = {"ok": True, "ai": bool(GEMINI_API_KEY)}
     if request.args.get("check"):
         working = bool(search_songs("arijit singh", limit=3))
         status["music_api"] = _working["base"] if working else None
+        status["gemini"] = gemini_status()
     return jsonify(status)
 
 

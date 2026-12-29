@@ -5,7 +5,7 @@ The EvaSong music player as a website (Flask).
 - Music: language chips (Hindi, English, Add Language) and suggestions based on what you play and skip
 - Lyrics in the player, following the song when timing is available
 - Endless Up Next with related songs, and artist photos
-- Check the music API at `/health?check=1`
+- Check the music API and Gemini key at `/health?check=1`
 - Search, Me (profile, liked songs, artists, history), Settings
 - Download App page for the Android APK
 - Installable web app (Settings or Download page, then Install web app)
