@@ -1,19 +1,16 @@
 """EvaSong web: Flask server for the EvaSong music player website."""
 import html
-import hashlib
-import hmac
 import json
 import os
 import random
 import re
 import threading
 import time
-from datetime import timedelta
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
-from flask import Flask, jsonify, redirect, render_template, request, session
+from flask import Flask, jsonify, redirect, render_template, request
 
 from seeds import ARTIST_SEEDS, TEMPLATES
 
@@ -22,15 +19,7 @@ app.config["MAX_CONTENT_LENGTH"] = 32 * 1024
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODELS = [m for m in (os.getenv("GEMINI_MODEL", "").strip(), "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-3.6-flash") if m]
-APK_URL = os.getenv("APK_URL", "https://systematic-kelsy-mahavayst-c729839e.koyeb.app/dl/8046")
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
-MONGODB_URI = os.getenv("MONGODB_URI", "").strip()
-# Used only without MongoDB. Koyeb wipes local files on every redeploy.
-SETTINGS_FILE = os.getenv("SETTINGS_FILE", "settings.json")
-app.config.update(
-    SECRET_KEY=hashlib.sha256(f"evasong-admin:{ADMIN_PASSWORD}".encode()).digest() if ADMIN_PASSWORD else os.urandom(32),
-    SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SECURE=True, SESSION_COOKIE_SAMESITE="Strict",
-    PERMANENT_SESSION_LIFETIME=timedelta(hours=2))
+APK_URL = os.getenv("APK_URL", "").strip() or "https://systematic-kelsy-mahavayst-c729839e.koyeb.app/dl/8046"
 TELEGRAM_URL = os.getenv("TELEGRAM_URL", "https://t.me/+8pRE58uYZZIzYjJl")
 
 # Same music APIs the Android app uses. The first one that answers wins.
@@ -77,55 +66,6 @@ def allowed(key, limit, seconds):
             return False
         q.append(now)
         return True
-
-
-# ---------- settings changed from the admin panel ----------
-
-_mongo = {"client": None}
-
-
-def settings_collection():
-    if not _mongo["client"]:
-        from pymongo import MongoClient
-        _mongo["client"] = MongoClient(MONGODB_URI, serverSelectionTimeoutMS=4000)
-    return _mongo["client"]["evasong"]["settings"]
-
-
-def saved_apk_url():
-    """The link saved in the admin panel, or "" when there is none. Raises if storage is unreachable."""
-    if MONGODB_URI:
-        return (settings_collection().find_one({"_id": "apk"}) or {}).get("url", "")
-    try:
-        with open(SETTINGS_FILE, encoding="utf-8") as f:
-            return json.load(f).get("apk_url", "")
-    except FileNotFoundError:
-        return ""
-
-
-def save_apk_url(url):
-    """An empty url goes back to the default link."""
-    if MONGODB_URI:
-        settings_collection().replace_one({"_id": "apk"}, {"_id": "apk", "url": url}, upsert=True)
-    else:
-        with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
-            json.dump({"apk_url": url}, f)
-    with _lock:
-        _cache.pop(("apk-url",), None)
-
-
-def apk_url():
-    def build():
-        try:
-            return saved_apk_url() or APK_URL
-        except Exception as error:  # downloads must keep working if the database is down
-            app.logger.warning("Could not read the APK link: %s", type(error).__name__)
-            return APK_URL
-    return cached(("apk-url",), 30, build)
-
-
-def client_ip():
-    # The last X-Forwarded-For entry is the one added by the hosting proxy.
-    return request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[-1].strip()
 
 
 # ---------- music API ----------
@@ -454,61 +394,7 @@ def download_page():
 
 @app.get("/apk")
 def apk():
-    return redirect(apk_url())
-
-
-def admin_page(message="", status=200):
-    signed_in = bool(ADMIN_PASSWORD) and session.get("admin") is True
-    current, saved = "", ""
-    if signed_in:
-        try:
-            saved = saved_apk_url()
-        except Exception as error:
-            message = message or f"Database not reachable ({type(error).__name__}). Check MONGODB_URI."
-        current = saved or APK_URL
-    page = render_template("admin.html", configured=bool(ADMIN_PASSWORD), signed_in=signed_in,
-                           current=current, saved=saved, permanent=bool(MONGODB_URI), message=message)
-    return page, status, {"Cache-Control": "no-store", "X-Frame-Options": "DENY"}
-
-
-@app.get("/admin")
-def admin():
-    return admin_page()
-
-
-@app.post("/admin/login")
-def admin_login():
-    if not ADMIN_PASSWORD:
-        return admin_page(status=403)
-    if not allowed(("admin", client_ip()), 5, 600) or not allowed("admin-all", 50, 3600):
-        return admin_page("Too many tries. Wait 10 minutes.", 429)
-    if not hmac.compare_digest(request.form.get("password", "").encode(), ADMIN_PASSWORD.encode()):
-        return admin_page("Wrong password.", 401)
-    session.clear()
-    session.permanent = True
-    session["admin"] = True
-    return redirect("/admin")
-
-
-@app.post("/admin/apk")
-def admin_apk():
-    if not (ADMIN_PASSWORD and session.get("admin") is True):
-        return admin_page("Sign in first.", 401)
-    url = "" if "reset" in request.form else request.form.get("url", "").strip()
-    if "reset" not in request.form and not re.fullmatch(r"https://[^\s/]+\.[^\s]+", url):
-        return admin_page("Enter a full link that starts with https://", 400)
-    try:
-        save_apk_url(url)
-    except Exception as error:
-        app.logger.warning("Could not save the APK link: %s", type(error).__name__)
-        return admin_page(f"Could not save ({type(error).__name__}). The old link is still used.", 500)
-    return admin_page("Saved. Download APK now uses this link." if url else "Back to the default link.")
-
-
-@app.post("/admin/logout")
-def admin_logout():
-    session.clear()
-    return redirect("/admin")
+    return redirect(APK_URL)
 
 
 def gemini_status():
@@ -607,7 +493,8 @@ def api_suggest():
     artists = string_list(data.get("artists"), 10)
     skipped = string_list(data.get("skipped"), 20)
 
-    ip = client_ip()
+    # The last X-Forwarded-For entry is the one added by the hosting proxy.
+    ip = request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[-1].strip()
     songs = []
     key = ("ai", language, tuple(liked), tuple(recent), tuple(artists), tuple(skipped), bool(data.get("refresh")) and time.time())
 
