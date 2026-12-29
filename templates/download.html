@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#0E0C13">
 <title>Download EvaSong App</title>
 <link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body class="download">
@@ -15,7 +17,9 @@
   <h1>EvaSong for Android</h1>
   <p class="muted">Swipe through songs, search artists and keep playing in the background.</p>
   <a class="cta" href="/apk">⬇ Download APK</a>
-  <h2>How to install</h2>
+  <p><button class="pill" data-install>Install web app</button></p>
+  <p class="muted">No APK needed. On iPhone: tap Share, then Add to Home Screen.</p>
+  <h2>How to install the APK</h2>
   <ol>
     <li>Tap <b>Download APK</b>.</li>
     <li>Open the downloaded file.</li>
@@ -23,5 +27,6 @@
     <li>Tap <b>Install</b>.</li>
   </ol>
 </main>
+<script src="{{ url_for('static', filename='pwa.js') }}"></script>
 </body>
 </html>

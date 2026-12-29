@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#0E0C13">
 <title>EvaSong</title>
 <link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body data-telegram="{{ telegram }}">
@@ -79,6 +81,7 @@
         <option value="30">30 min</option><option value="60">60 min</option>
       </select></label>
     <button class="setting" id="share" data-t="share">Share EvaSong</button>
+    <button class="setting" data-install data-t="install">Install web app</button>
     <a class="setting" href="/download" data-t="getApp">Download App</a>
     <a class="setting" href="{{ telegram }}" target="_blank" rel="noopener" data-t="telegram">Join Telegram</a>
     <button class="setting danger" id="clearData" data-t="clear">Clear my data</button>
@@ -120,5 +123,6 @@
 
 <audio id="audio" preload="metadata"></audio>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
+<script src="{{ url_for('static', filename='pwa.js') }}"></script>
 </body>
 </html>

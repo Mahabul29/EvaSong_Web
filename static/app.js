@@ -20,7 +20,7 @@ const HI = {
   getApp: "ऐप डाउनलोड करें", other: "अन्य", refresh: "रीफ़्रेश", edit: "बदलें", likes: "पसंद", following: "फ़ॉलोइंग",
   played: "चलाए गए", likedTab: "पसंदीदा गाने", artistsTab: "कलाकार", historyTab: "इतिहास", settings: "सेटिंग्स",
   musicLang: "गानों की भाषा", appLang: "ऐप की भाषा", quality: "ऑडियो क्वालिटी", sleep: "स्लीप टाइमर",
-  share: "EvaSong शेयर करें", telegram: "टेलीग्राम से जुड़ें", clear: "मेरा डेटा मिटाएँ", music: "म्यूज़िक",
+  share: "EvaSong शेयर करें", install: "वेब ऐप इंस्टॉल करें", telegram: "टेलीग्राम से जुड़ें", clear: "मेरा डेटा मिटाएँ", music: "म्यूज़िक",
   search: "खोजें", me: "मैं", about: "EvaSong: गाने खोजें और सुनें। आपकी लाइब्रेरी सिर्फ़ इस ब्राउज़र में रहती है।",
 };
 const EN = {};

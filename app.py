@@ -205,6 +205,14 @@ def home():
     return render_template("index.html", languages=LANGUAGES, telegram=TELEGRAM_URL)
 
 
+@app.get("/sw.js")
+def service_worker():
+    # Served from the root so it can control the whole site.
+    response = app.send_static_file("sw.js")
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 @app.get("/download")
 def download_page():
     return render_template("download.html")

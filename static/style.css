@@ -62,7 +62,7 @@ nav button.on{color:var(--pink);font-weight:700}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;z-index:6;background:#fff;color:#000;padding:10px 16px;border-radius:99px;font-size:.85rem;max-width:90vw}
 body.download{padding-bottom:40px;text-align:center}
 .download main{padding-top:20px}
-.download p>.pill{float:left}
+.download p>a.pill{float:left}
 .apk-logo{display:block;clear:both;width:128px;height:128px;border-radius:30px;margin:0 auto 18px;padding:0}
 .download h1{margin-bottom:8px}
 .cta{display:inline-block;margin:26px 0;padding:16px 34px;border-radius:99px;background:var(--grad);font-weight:800;font-size:1.1rem}
