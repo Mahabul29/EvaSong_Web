@@ -1,15 +1,3 @@
-// Monetag ads (from their sw.js file). Its variables need sloppy mode, so no "use strict" here.
-self.options = {
-  "domain": "5gvci.com",
-  "zoneId": 12597683
-};
-self.lary = "";
-try {
-  importScripts("https://5gvci.com/act/files/service-worker.min.js?r=sw");
-} catch (error) {
-  console.warn("Ads script blocked", error); // the app must still install with an ad blocker
-}
-
 // Network first, so a new deploy shows at once. The cache only covers going offline.
 // Songs and API calls are never cached.
 const CACHE = "evasong-v19";
@@ -35,7 +23,7 @@ self.addEventListener("fetch", (e) => {
 });
 
 self.addEventListener("notificationclick", (e) => {
-  if (e.notification.tag !== "eva-like") return; // ad notifications are handled by Monetag
+  if (e.notification.tag !== "eva-like") return;
   const id = e.notification.data?.id;
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
     if (e.action === "like") return list.forEach((c) => c.postMessage({ type: "like", id }));
