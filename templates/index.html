@@ -21,20 +21,34 @@
 
 <main>
   <section id="view-music" class="view">
-    <div class="chips" id="chips">
-      <button data-lang="Hindi">Hindi</button>
-      <button data-lang="English">English</button>
-      <button data-lang="other" data-t="other">Other</button>
+    <h2 class="greet">Good <em id="greetWord">Morning</em> 👋</h2>
+    <p class="muted" id="greetSub">What do you want to listen to?</p>
+    <div class="chips" id="homeTabs">
+      <button data-home="home" data-t="home">Home</button>
+      <button data-home="playlists" data-t="playlists">Playlists</button>
+      <button data-home="liked" data-t="likedTab">Liked Songs</button>
     </div>
-    <div class="chips small" id="moreChips" hidden>
-      {% for l in languages if l not in ['Hindi', 'English'] %}<button data-lang="{{ l }}">{{ l }}</button>{% endfor %}
+    <div id="homeMain">
+      <div class="chips small" id="chips">
+        <button data-lang="Hindi">Hindi</button>
+        <button data-lang="English">English</button>
+        <button data-lang="other" data-t="other">Other</button>
+      </div>
+      <div class="chips small" id="moreChips" hidden>
+        {% for l in languages if l not in ['Hindi', 'English'] %}<button data-lang="{{ l }}">{{ l }}</button>{% endfor %}
+      </div>
+      <div id="artistBox"><h2 class="sec" data-t="forYou">Artists For You</h2><div id="artistRow" class="cards"></div></div>
+      <div id="recentBox"><h2 class="sec" data-t="recent">Recently Played</h2><div id="recentRow" class="cards"></div></div>
+      <div id="favBox"><h2 class="sec" data-t="favorites">Your Favorites</h2><div id="favRow" class="cards"></div></div>
+      <div class="row-title">
+        <h2 id="mixTitle">AI Suggestions for you</h2>
+        <button class="pill" id="refresh" data-t="refresh">Refresh</button>
+      </div>
+      <div id="mix" class="cards"></div>
+      <h2 class="sec" data-t="trending">Trending Now</h2><div id="trendRow" class="cards"></div>
+      <h2 class="sec" data-t="newSongs">New Releases</h2><div id="newList" class="list"></div>
     </div>
-    <div id="hero" class="hero"></div>
-    <div class="row-title">
-      <h2 id="mixTitle">AI Suggestions for you</h2>
-      <button class="pill" id="refresh" data-t="refresh">Refresh</button>
-    </div>
-    <div id="mix" class="list"></div>
+    <div id="homeList" class="list" hidden></div>
   </section>
 
   <section id="view-search" class="view" hidden>
@@ -80,7 +94,8 @@
     <label class="setting"><span data-t="sleep">Sleep timer</span>
       <select id="setSleep">
         <option value="0">Off</option><option value="15">15 min</option>
-        <option value="30">30 min</option><option value="60">60 min</option>
+        <option value="30">30 min</option><option value="45">45 min</option>
+        <option value="60">60 min</option><option value="90">90 min</option>
       </select></label>
     <button class="setting" id="share" data-t="share">Share EvaSong</button>
     <button class="setting" data-install data-t="install">Install web app</button>
@@ -96,21 +111,40 @@
   <button id="openPlayer" class="meta"><b id="miniTitle"></b><span id="miniArtist"></span></button>
   <button id="miniPlay" aria-label="Play or pause">▶</button>
   <button id="miniNext" aria-label="Next song">⏭</button>
+  <button id="miniClose" aria-label="Close player">✕</button>
+  <i id="miniBar"></i>
 </div>
 
 <div id="player" class="player" hidden>
-  <button class="pill" id="closePlayer">⌄ Close</button>
+  <div class="ptop"><button id="closePlayer" aria-label="Back">⌄</button><b>Now Playing</b><span></span></div>
   <img id="bigImg" alt="">
-  <h2 id="bigTitle"></h2>
-  <button id="bigArtist" class="link"></button>
+  <div class="ptitle">
+    <div class="meta"><h2 id="bigTitle"></h2><button id="bigArtist" class="link"></button></div>
+    <button id="addList" aria-label="Add to playlist">＋</button>
+    <button id="like" aria-label="Like">♡</button>
+  </div>
   <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
   <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+  <div class="skips"><button id="back10">↺ 10s</button><button id="fwd10">10s ↻</button></div>
   <div class="controls">
-    <button id="like" aria-label="Like">♡</button>
+    <button id="shuffle" aria-label="Shuffle">🔀</button>
     <button id="prev" aria-label="Previous song">⏮</button>
     <button id="play" class="big" aria-label="Play or pause">▶</button>
     <button id="next" aria-label="Next song">⏭</button>
-    <button id="follow" class="pill">Follow</button>
+    <button id="repeat" aria-label="Repeat">🔁</button>
+  </div>
+  <div class="actions">
+    <button id="openQueue"><i>☰</i>Queue</button>
+    <button id="follow">Follow</button>
+    <button id="sharePlayer"><i>➦</i>Share</button>
+    <button id="sleepButton"><i>☾</i><span id="sleepLabel">Sleep</span></button>
+  </div>
+</div>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="panel">
+    <div class="row-title"><h2 id="sheetTitle"></h2><button class="pill" id="sheetClose">Close</button></div>
+    <div id="sheetBody" class="list"></div>
   </div>
 </div>
 
