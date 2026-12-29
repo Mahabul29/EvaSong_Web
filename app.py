@@ -143,6 +143,68 @@ def parse_songs(payload):
     return songs
 
 
+
+def parse_artists(payload):
+    """Normalize JioSaavn artist-search results to the small shape used by EvaSong."""
+    data = payload.get("data", payload) if isinstance(payload, dict) else payload
+    if isinstance(data, dict):
+        data = data.get("results") or data.get("artists") or []
+    if isinstance(data, dict):
+        data = data.get("results") or []
+    artists, seen = [], set()
+    for raw in data if isinstance(data, list) else []:
+        if not isinstance(raw, dict):
+            continue
+        name = clean(raw.get("name") or raw.get("title"))
+        key = name.casefold()
+        if not name or key in seen:
+            continue
+        seen.add(key)
+        artists.append({
+            "id": str(raw.get("id") or ""),
+            "name": name,
+            "image": best_image(raw.get("image")),
+        })
+    return artists
+
+
+def search_artists(query, limit=20):
+    """Use JioSaavn's dedicated artist endpoint, then fall back to song artist metadata."""
+    query = clean(query)[:100]
+    if not query:
+        return []
+
+    def build():
+        for base in API_BASES:
+            try:
+                response = requests.get(
+                    f"{base}/api/search/artists",
+                    params={"query": query, "limit": limit},
+                    timeout=8,
+                )
+                response.raise_for_status()
+                artists = parse_artists(response.json())
+                if artists:
+                    return artists[:limit]
+            except (requests.RequestException, ValueError):
+                app.logger.warning("Artist API failed: %s", base)
+
+        # Same fallback used by the Android app: derive artists and their photos
+        # from the primary-artist metadata returned with song search results.
+        found = {}
+        for song in search_songs(query, limit=30):
+            for name in [part.strip() for part in song["artist"].split(",")]:
+                if name and name.casefold() not in found and name.casefold() not in {"music", "unknown artist"}:
+                    found[name.casefold()] = {
+                        "id": "",
+                        "name": name,
+                        "image": song.get("image", ""),
+                    }
+        matching = [a for a in found.values() if query.casefold() in a["name"].casefold()]
+        return (matching or list(found.values()))[:limit]
+
+    return cached(("artists", query.casefold(), limit), 1800, build)
+
 def search_songs(query, limit=20, page=1):
     def build():
         for base in API_BASES:
@@ -343,6 +405,13 @@ def api_search():
     query = request.args.get("q", "").strip()[:100]
     page = max(1, min(request.args.get("page", 1, type=int), 10))
     return jsonify(songs=search_songs(query, limit=30, page=page) if query else [])
+
+
+@app.get("/api/artists")
+def api_artists():
+    query = request.args.get("q", "").strip()[:100]
+    limit = max(1, min(request.args.get("limit", 20, type=int), 30))
+    return jsonify(artists=search_artists(query, limit) if query else [])
 
 
 @app.get("/api/lyrics/<song_id>")
