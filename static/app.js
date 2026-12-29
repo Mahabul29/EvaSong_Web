@@ -66,6 +66,30 @@ function streamUrl(song) {
   const sorted = [...song.urls].sort((a, b) => a.kbps - b.kbps);
   return (sorted.filter((u) => u.kbps <= state.quality).pop() || sorted[0]).url;
 }
+/* A weak network can freeze a song. Reload it where it stopped; from the second try use a smaller file. */
+let retries = 0;
+let stallTimer = null;
+let waitingForNet = false;
+const clearStall = () => clearTimeout(stallTimer);
+function recover() {
+  clearStall();
+  const song = current();
+  if (!song) return true;
+  if (!navigator.onLine) {
+    waitingForNet = true;
+    toast("No internet. The song will continue when it's back.");
+    return true;
+  }
+  if (retries >= 3) return false;
+  retries++;
+  const at = audio.currentTime;
+  const smaller = [...song.urls].sort((a, b) => a.kbps - b.kbps)
+    .filter((u) => u.kbps < Math.min(state.quality, 160)).pop();
+  audio.src = retries > 1 && smaller ? smaller.url : streamUrl(song);
+  audio.currentTime = at;
+  audio.play().catch(() => {});
+  return true;
+}
 /* What the listener really does: finished-ish plays raise an artist, quick skips lower it. */
 let nowPlaying = null;
 let counted = false;
@@ -146,6 +170,9 @@ function start() {
   noteSkip();
   nowPlaying = song;
   counted = false;
+  retries = 0;
+  waitingForNet = false;
+  clearStall();
   audio.src = streamUrl(song);
   audio.play().catch(() => {});
   state.history = [song, ...state.history.filter((s) => s.id !== song.id)].slice(0, 50);
@@ -211,7 +238,18 @@ audio.onplaying = () => (state.fails = 0);
 audio.onended = () => {
   if (state.repeat === 2) { audio.currentTime = 0; audio.play().catch(() => {}); } else next();
 };
+audio.addEventListener("waiting", () => {
+  clearStall();
+  stallTimer = setTimeout(() => { if (!audio.paused) recover(); }, 8000);
+});
+["playing", "pause", "timeupdate"].forEach((type) => audio.addEventListener(type, clearStall));
+window.addEventListener("online", () => {
+  if (!waitingForNet) return;
+  waitingForNet = false;
+  recover();
+});
 audio.onerror = () => {
+  if (recover()) return;
   if (++state.fails > 3) return toast("Can't play songs right now");
   toast("This song didn't load, skipping");
   next();
