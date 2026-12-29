@@ -41,6 +41,8 @@ input[type=search]{width:100%;margin:12px 0;padding:13px 18px;border-radius:99px
 #view-settings h2{padding:16px 0 8px}
 .setting{display:flex;justify-content:space-between;align-items:center;width:100%;padding:15px 16px;margin-bottom:8px;border-radius:16px;background:var(--surface);text-align:left}
 .setting select{background:var(--raised);border:0;border-radius:8px;padding:6px 8px}
+#signIn{justify-content:center;font-weight:700}
+.sync{margin-bottom:12px;text-align:center}
 .danger{color:var(--pink)}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:3;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
 nav button{color:var(--soft);font-size:.75rem}

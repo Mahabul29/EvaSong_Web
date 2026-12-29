@@ -24,4 +24,20 @@ Without a key the site still works and shows a language mix instead of AI picks.
 | `APK_URL` | Optional new APK download link |
 | `TELEGRAM_URL` | Optional Telegram link |
 
-Likes, history and profile are stored in the visitor's browser.
+## Google sign-in (one time, in the Firebase console)
+
+1. **Authentication → Settings → Authorized domains**: add your Koyeb domain (without `https://`).
+2. **Authentication → Sign-in method**: make sure Google is enabled.
+3. **Firestore → Rules**: the signed-in user needs access to their own data. Add this block inside
+   `match /databases/{database}/documents` if it isn't there, then publish:
+
+```
+match /users/{uid}/{kind}/{docId} {
+  allow read, write: if request.auth != null && request.auth.uid == uid
+                     && kind in ['likedSongs', 'followedArtists'];
+}
+```
+
+If sign-in reports an API key error, register a **Web app** in Project settings and set `FIREBASE_API_KEY`.
+
+Liked songs and followed artists sync with the app after sign-in. History and profile edits stay in the browser.

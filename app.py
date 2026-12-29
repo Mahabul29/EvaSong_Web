@@ -27,6 +27,14 @@ API_BASES = [u.rstrip("/") for u in (
     "https://shnwazdev-jiosaavn-apii.vercel.app",
 ) if u]
 
+# Same Firebase project as the Android app. These are public client identifiers, not secrets.
+FIREBASE_PROJECT = os.getenv("FIREBASE_PROJECT_ID", "resso-c2575")
+FIREBASE_CONFIG = {
+    "apiKey": os.getenv("FIREBASE_API_KEY", "AIzaSyB6jBqq-r8Pk_h45kKhi12IIE0xCtMCL1A"),
+    "projectId": FIREBASE_PROJECT,
+    "authDomain": f"{FIREBASE_PROJECT}.firebaseapp.com",
+}
+
 LANGUAGES = ["Hindi", "English", "Bengali", "Assamese", "Punjabi", "Bhojpuri", "Haryanvi", "Marathi",
              "Gujarati", "Tamil", "Telugu", "Kannada", "Malayalam", "Odia", "Urdu", "Japanese"]
 
@@ -202,7 +210,8 @@ def string_list(value, limit):
 
 @app.get("/")
 def home():
-    return render_template("index.html", languages=LANGUAGES, telegram=TELEGRAM_URL)
+    return render_template("index.html", languages=LANGUAGES, telegram=TELEGRAM_URL,
+                           firebase=FIREBASE_CONFIG)
 
 
 @app.get("/sw.js")
