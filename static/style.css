@@ -122,11 +122,3 @@ body.download .a2hs{bottom:12px}
 .artist-info .pill{margin-top:10px}
 #artistSongs{padding-bottom:24px}
 @media(max-width:420px){.artist-profile{gap:12px}.artist-profile>img{width:92px;height:92px}.artist-info h1{font-size:1.25rem}}
-
-
-/* JioSaavn artist search cards and artist profile */
-.artist-result{width:88px}
-.artist-result img,.artist-result i{display:grid;place-items:center;width:76px;height:76px;margin:0 auto 7px;border-radius:50%;object-fit:cover;background:var(--raised);font-style:normal;font-size:1.5rem;font-weight:800}
-.artist-result span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.78rem}
-#artistSearchBox{margin:8px 0 14px}
-#artistSearchBox .sec{margin:8px 0}
