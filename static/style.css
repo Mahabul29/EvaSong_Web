@@ -92,3 +92,11 @@ body.download{padding-bottom:40px;text-align:center}
 .panel{width:100%;max-width:720px;max-height:70vh;overflow-y:auto;background:var(--surface);border-radius:24px 24px 0 0;padding:0 16px 24px}
 .panel .setting{background:var(--raised)}
 #follow::before{content:"☺";font-size:1.3rem;line-height:1.35}
+.a2hs{position:fixed;left:8px;right:8px;bottom:calc(70px + env(safe-area-inset-bottom));max-width:704px;margin:0 auto;z-index:4;display:flex;align-items:center;gap:10px;padding:12px;border-radius:18px;background:var(--raised);border:1px solid var(--pink);box-shadow:0 8px 30px rgba(0,0,0,.6);text-align:left}
+body.download .a2hs{bottom:12px}
+.a2hs img{width:44px;height:44px;border-radius:11px}
+.a2hs div{flex:1;min-width:0}
+.a2hs b,.a2hs span{display:block;font-size:.85rem}
+.a2hs span{color:var(--soft);font-size:.78rem}
+.a2hs .add{padding:9px 18px;border-radius:99px;background:var(--grad);font-weight:700}
+.a2hs .x{padding:8px;color:var(--soft)}
