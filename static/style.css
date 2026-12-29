@@ -72,7 +72,16 @@ body.download{padding-bottom:40px;text-align:center}
 .player>*{flex:none;width:100%;max-width:440px}
 .ptop{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;text-align:center}
 .ptop button{font-size:1.6rem}
-.player>img{width:min(100%,42vh);aspect-ratio:1;object-fit:cover;border-radius:24px;margin:14px 0;background:var(--surface)}
+.player>.art{position:relative;width:min(100%,42vh);aspect-ratio:1;border-radius:24px;overflow:hidden;margin:14px 0 8px;background:var(--surface)}
+.art img,.lyrics{position:absolute;inset:0;width:100%;height:100%;transition:transform .45s,opacity .45s,visibility .45s}
+.art img{object-fit:cover}
+.lyrics{overflow-y:auto;padding:16px;text-align:left;transform:translateY(100%);opacity:0;visibility:hidden;scrollbar-width:none}
+.art.subs img{transform:translateY(-100%);opacity:0}
+.art.subs .lyrics{transform:none;opacity:1;visibility:visible}
+.lyrics p{padding:5px 0;font-size:1.05rem;font-weight:500;color:var(--soft);cursor:pointer}
+.lyrics p.now{font-size:1.3rem;font-weight:800;color:var(--text)}
+.lyrics.plain p{color:var(--text);cursor:auto}
+.player>#lyricsToggle{width:auto;margin-bottom:8px}
 .ptitle{display:flex;align-items:center;gap:6px}
 .ptitle h2{font-size:1.35rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ptitle>button{width:42px;height:42px;font-size:1.6rem}

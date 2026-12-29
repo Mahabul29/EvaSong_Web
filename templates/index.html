@@ -105,7 +105,11 @@
 
 <div id="player" class="player" hidden>
   <div class="ptop"><button id="closePlayer" aria-label="Back">⌄</button><b>Now Playing</b><span></span></div>
-  <img id="bigImg" alt="">
+  <div class="art" id="art">
+    <img id="bigImg" alt="">
+    <div id="lyrics" class="lyrics" aria-label="Lyrics"></div>
+  </div>
+  <button id="lyricsToggle" class="pill" hidden>Lyrics</button>
   <div class="ptitle">
     <div class="meta"><h2 id="bigTitle"></h2><button id="bigArtist" class="link"></button></div>
     <button id="addList" aria-label="Add to playlist">＋</button>

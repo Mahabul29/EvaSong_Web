@@ -118,6 +118,7 @@ function showSong(song) {
   $("miniArtist").textContent = $("bigArtist").textContent = song.artist;
   document.querySelectorAll(".song").forEach((r) => r.classList.toggle("on", r.dataset.id === song.id));
   syncButtons();
+  loadLyrics(song);
   if ("mediaSession" in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: song.title, artist: song.artist, artwork: song.image ? [{ src: song.image, sizes: "500x500" }] : [],
@@ -171,6 +172,7 @@ audio.onerror = () => {
   next();
 };
 audio.ontimeupdate = () => {
+  syncLyrics();
   noteListen();
   $("cur").textContent = fmt(audio.currentTime);
   $("dur").textContent = fmt(audio.duration);
@@ -183,6 +185,58 @@ if ("mediaSession" in navigator) {
     navigator.mediaSession.setActionHandler(action, fn);
   }
 }
+
+/* ---------- lyrics (subtitles), like the app ---------- */
+let lyrics = [];
+let lyricsId = null;
+let lyricsChoice = null; // null = show by itself after 2 seconds of playing
+let lyricIndex = -1;
+function showLyrics(on) {
+  if ($("art").classList.contains("subs") === on) return;
+  $("art").classList.toggle("subs", on);
+  $("lyricsToggle").textContent = on ? "Poster" : "Lyrics";
+  if (on) { lyricIndex = -1; syncLyrics(); }
+}
+async function loadLyrics(song) {
+  if (lyricsId === song.id) return;
+  lyricsId = song.id;
+  lyrics = [];
+  lyricsChoice = null;
+  showLyrics(false);
+  $("lyrics").replaceChildren();
+  $("lyricsToggle").hidden = true;
+  let lines = [];
+  try { lines = (await getJson("/api/lyrics/" + encodeURIComponent(song.id))).lines; }
+  catch (_) { if (lyricsId === song.id) lyricsId = null; return; } // try again next time
+  if (lyricsId !== song.id || !lines.length) return;
+  lyrics = lines;
+  lyricIndex = -1;
+  $("lyrics").replaceChildren(...lines.map((line) => {
+    const row = el("p", { textContent: line.text || "\u00a0" });
+    if (line.t !== null) row.onclick = () => { audio.currentTime = line.t / 1000; };
+    return row;
+  }));
+  $("lyrics").classList.toggle("plain", !lines.some((l) => l.t !== null));
+  $("lyrics").scrollTop = 0;
+  $("lyricsToggle").hidden = false;
+  $("lyricsToggle").textContent = "Lyrics";
+}
+function syncLyrics() {
+  if (!lyrics.length) return;
+  if (lyricsChoice === null && audio.currentTime >= 2 && !$("art").classList.contains("subs")) return showLyrics(true);
+  const now = audio.currentTime * 1000 + 300;
+  let index = -1;
+  lyrics.forEach((line, i) => { if (line.t !== null && line.t <= now) index = i; });
+  if (index === lyricIndex || $("player").hidden) return;
+  lyricIndex = index;
+  const box = $("lyrics");
+  [...box.children].forEach((row, i) => row.classList.toggle("now", i === index));
+  if (index >= 0) box.scrollTo({ top: box.children[index].offsetTop - box.clientHeight * 0.35, behavior: "smooth" });
+}
+$("lyricsToggle").onclick = () => {
+  lyricsChoice = !$("art").classList.contains("subs");
+  showLyrics(lyricsChoice);
+};
 
 /* ---------- home ---------- */
 async function getJson(url, options) {
@@ -453,7 +507,7 @@ $("sleepButton").onclick = () => {
     onclick: () => { setSleep(m); $("sheet").hidden = true; },
   })));
 };
-$("openPlayer").onclick = () => ($("player").hidden = false);
+$("openPlayer").onclick = () => { $("player").hidden = false; lyricIndex = -1; syncLyrics(); };
 $("closePlayer").onclick = () => ($("player").hidden = true);
 
 /* ---------- navigation and settings ---------- */

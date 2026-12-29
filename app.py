@@ -159,6 +159,93 @@ def search_songs(query, limit=20, page=1):
     return cached(("search", query.lower(), limit, page), 900, build)
 
 
+# ---------- lyrics ----------
+# Same routes as the Android app. The JSON shape is not fixed, so several are accepted.
+
+LRC = re.compile(r"\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]")
+TEXT_KEYS = ("text", "line", "words", "lyrics", "content", "lyric")
+TIME_KEYS = ("time", "timestamp", "start", "startTime", "start_time", "startTimeMs", "startMs",
+             "start_ms", "ms", "t", "offset", "seconds")
+BOX_KEYS = ("syncedLyrics", "synced", "sync", "lines", "lyrics", "lrc", "subtitles", "data", "result", "results")
+
+
+def lines_from_text(raw):
+    raw = html.unescape(re.sub(r"<br\s*/?>", "\n", raw, flags=re.I)).replace("\r", "").strip()
+    out, timed = [], False
+    for line in raw.split("\n") if raw else []:
+        tags = list(LRC.finditer(line))
+        if not tags:
+            out.append({"t": None, "text": line.strip()})
+            continue
+        timed = True
+        text = LRC.sub("", line).strip()
+        for m in tags:
+            ms = int(m[1]) * 60000 + int(m[2]) * 1000 + int((m[3] or "0").ljust(3, "0"))
+            out.append({"t": ms, "text": text})
+    return sorted((x for x in out if x["t"] is not None), key=lambda x: x["t"]) if timed else out
+
+
+def parse_time(value):
+    try:
+        total = 0.0
+        for part in str(value).split(":"):
+            total = total * 60 + float(part)
+        return total
+    except ValueError:
+        return None
+
+
+def lines_from_list(items):
+    if all(isinstance(i, str) for i in items):
+        return [line for i in items for line in lines_from_text(i)]
+    rows, key_used = [], ""
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        text = next((clean(item[k]) for k in TEXT_KEYS if clean(item.get(k))), "")
+        stamp = None
+        for k in TIME_KEYS:
+            if item.get(k) is not None and (stamp := parse_time(item[k])) is not None:
+                key_used = key_used or k.lower()
+                break
+        rows.append((stamp, text))
+    stamps = [t for t, _ in rows if t is not None]
+    millis = bool(stamps) and ("ms" in key_used or ("sec" not in key_used and max(stamps) > 1000
+                                                    and all(t == int(t) for t in stamps)))
+    return [{"t": None if t is None else int(t if millis else t * 1000), "text": text} for t, text in rows]
+
+
+def find_lines(node, depth=0):
+    if depth > 4:
+        return []
+    if isinstance(node, str):
+        return lines_from_text(node)
+    if isinstance(node, list):
+        return lines_from_list(node) if node else []
+    if isinstance(node, dict):
+        for key in BOX_KEYS:
+            found = find_lines(node.get(key), depth + 1)
+            if found:
+                return found
+    return []
+
+
+def fetch_lyrics(song_id):
+    def build():
+        for base in API_BASES:
+            for path in (f"/api/lyrics/{song_id}/sync", f"/api/lyrics/{song_id}"):
+                try:
+                    r = requests.get(base + path, timeout=6)
+                    if r.ok:
+                        lines = find_lines(r.json())
+                        if any(x["text"] for x in lines):
+                            return lines[:400]
+                except (requests.RequestException, ValueError):
+                    pass
+        return []
+    return cached(("lyrics", song_id), 3600, build)
+
+
 # ---------- Gemini ----------
 
 def gemini_picks(prompt):
@@ -256,6 +343,13 @@ def api_search():
     query = request.args.get("q", "").strip()[:100]
     page = max(1, min(request.args.get("page", 1, type=int), 10))
     return jsonify(songs=search_songs(query, limit=30, page=page) if query else [])
+
+
+@app.get("/api/lyrics/<song_id>")
+def api_lyrics(song_id):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", song_id):
+        return jsonify(lines=[]), 400
+    return jsonify(lines=fetch_lyrics(song_id))
 
 
 @app.post("/api/suggest")
