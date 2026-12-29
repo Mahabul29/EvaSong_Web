@@ -12,6 +12,8 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 from flask import Flask, jsonify, redirect, render_template, request
 
+from seeds import ARTIST_SEEDS, TEMPLATES
+
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024
 
@@ -39,6 +41,7 @@ LANGUAGES = ["Hindi", "English", "Bengali", "Assamese", "Punjabi", "Bhojpuri", "
              "Gujarati", "Tamil", "Telugu", "Kannada", "Malayalam", "Odia", "Urdu", "Japanese"]
 
 _cache = {}
+_working = {"base": None}
 _hits = {}
 _lock = threading.Lock()
 
@@ -122,6 +125,8 @@ def normalize(raw):
         "title": clean(raw.get("name") or raw.get("title")) or "Untitled",
         "artist": ", ".join(names) or fallback or "Unknown Artist",
         "image": best_image(raw.get("image")),
+        "album": clean(raw["album"].get("name") if isinstance(raw.get("album"), dict) else raw.get("album")),
+        "artistImage": best_image(people[0].get("image")) if people and isinstance(people[0], dict) else "",
         "duration": duration,
         "language": clean(raw.get("language")).lower(),
         "urls": urls,
@@ -143,20 +148,88 @@ def parse_songs(payload):
     return songs
 
 
+def ordered_bases():
+    """The API that answered last goes first, so a dead one doesn't slow every request."""
+    return sorted(API_BASES, key=lambda b: b != _working["base"])
+
+
+def api_get(path, params=None, parse=None):
+    for base in ordered_bases():
+        try:
+            r = requests.get(base + path, params=params, timeout=8)
+            r.raise_for_status()
+            result = parse(r.json())
+            if result:
+                _working["base"] = base
+                return result
+        except (requests.RequestException, ValueError):
+            app.logger.warning("Music API failed: %s", base)
+    return []
+
+
 def search_songs(query, limit=20, page=1):
     def build():
-        for base in API_BASES:
-            try:
-                r = requests.get(f"{base}/api/search/songs",
-                                 params={"query": query, "limit": limit, "page": page}, timeout=8)
-                r.raise_for_status()
-                songs = parse_songs(r.json())
-                if songs:
-                    return songs
-            except (requests.RequestException, ValueError):
-                app.logger.warning("Music API failed: %s", base)
-        return []
+        return api_get("/api/search/songs", {"query": query, "limit": limit, "page": page}, parse_songs)
     return cached(("search", query.lower(), limit, page), 900, build)
+
+
+# ---------- artists and Up Next (same logic as the app) ----------
+
+def parse_artists(payload):
+    data = payload.get("data", payload) if isinstance(payload, dict) else payload
+    if isinstance(data, dict):
+        data = data.get("results") or []
+    return [{"name": clean(a.get("name") or a.get("title")), "image": best_image(a.get("image"))}
+            for a in (data if isinstance(data, list) else []) if isinstance(a, dict)]
+
+
+def artist_photo(name):
+    key = name.lower()
+
+    def build():
+        found = api_get("/api/search/artists", {"query": name, "limit": 10}, parse_artists)
+        image = next((a["image"] for a in found if a["name"].lower() == key and a["image"]), "")
+        if not image:  # same fallback as the app: take it from the artist's songs
+            songs = search_songs(name, limit=20)
+            image = next((s.get("artistImage") for s in songs
+                          if s.get("artistImage") and s["artist"].split(",")[0].strip().lower() == key), "")
+        return image
+    return cached(("photo", key), 86400, build)
+
+
+def in_language(songs, language):
+    return [s for s in songs if s["language"] in ("", language.lower())]
+
+
+def random_songs(language, count=30):
+    """Random artists and themes on random pages, so every batch is different."""
+    seeds = ARTIST_SEEDS.get(language)
+    queries = {random.choice(seeds) if seeds and random.random() < 0.6
+               else random.choice(TEMPLATES).replace("%s", language) for _ in range(4)}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        batches = pool.map(lambda q: search_songs(q, 25, random.randint(1, 3)), queries)
+    songs = list({s["id"]: s for s in in_language([s for b in batches for s in b], language)}.values())
+    random.shuffle(songs)
+    return songs[:count]
+
+
+def related_songs(song_id, artist, album, language):
+    """The API's own suggestions, then the same artists, then the same album."""
+    found = {}
+
+    def collect(songs):
+        for s in in_language(songs, language):
+            if s["id"] != song_id:
+                found.setdefault(s["id"], s)
+
+    collect(cached(("related", song_id), 3600,
+                   lambda: api_get(f"/api/songs/{song_id}/suggestions", {"limit": 25}, parse_songs)))
+    if len(found) < 15:
+        for name in [a.strip() for a in artist.split(",") if a.strip()][:2]:
+            collect(search_songs(name, limit=25))
+    if len(found) < 10 and album and album.lower() != "single":
+        collect(search_songs(album, limit=20))
+    return list(found.values())[:20]
 
 
 # ---------- lyrics ----------
@@ -335,7 +408,11 @@ def apk():
 
 @app.get("/health")
 def health():
-    return jsonify(ok=True, ai=bool(GEMINI_API_KEY))
+    status = {"ok": True, "ai": bool(GEMINI_API_KEY)}
+    if request.args.get("check"):
+        working = bool(search_songs("arijit singh", limit=3))
+        status["music_api"] = _working["base"] if working else None
+    return jsonify(status)
 
 
 @app.get("/api/search")
@@ -350,6 +427,28 @@ def api_lyrics(song_id):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", song_id):
         return jsonify(lines=[]), 400
     return jsonify(lines=fetch_lyrics(song_id))
+
+
+@app.get("/api/artist-photo")
+def api_artist_photo():
+    name = request.args.get("name", "").strip()[:80]
+    return jsonify(image=artist_photo(name) if name else "")
+
+
+@app.get("/api/upnext")
+def api_upnext():
+    language = request.args.get("language")
+    return jsonify(songs=random_songs(language if language in LANGUAGES else "Hindi"))
+
+
+@app.get("/api/related/<song_id>")
+def api_related(song_id):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", song_id):
+        return jsonify(songs=[]), 400
+    language = request.args.get("language")
+    return jsonify(songs=related_songs(song_id, request.args.get("artist", "")[:200],
+                                       request.args.get("album", "")[:100],
+                                       language if language in LANGUAGES else "Hindi"))
 
 
 @app.post("/api/suggest")

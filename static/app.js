@@ -56,7 +56,7 @@ function renderList(box, songs, emptyText) {
       el("div", { className: "meta" }, el("b", { textContent: song.title }), el("span", { textContent: song.artist })));
     row.dataset.id = song.id;
     row.classList.toggle("on", current()?.id === song.id);
-    row.onclick = () => playFrom(songs, i);
+    row.onclick = () => playFrom(songs, i, !["meList", "sheetBody", "artistSongs"].includes(box.id));
     box.append(row);
   });
 }
@@ -90,7 +90,34 @@ function noteListen() {
   state.stats.skipped = state.stats.skipped.filter((s) => s !== label(nowPlaying));
   score(nowPlaying, 2);
 }
-function playFrom(list, index) {
+/* Up Next works like the app: it never runs out, and a song heard to 80% brings related ones. */
+let relatedOn = true;
+let relatedFor = null;
+let topUpJob = null;
+const freshOnly = (songs) => songs.filter((s) => !state.queue.some((q) => q.id === s.id) && !state.stats.skipped.includes(label(s)));
+function topUp() {
+  topUpJob ||= getJson("/api/upnext?language=" + encodeURIComponent(state.lang))
+    .then((data) => {
+      if (!state.queue.length) return 0; // the player was closed meanwhile
+      const more = freshOnly(data.songs);
+      state.queue.push(...more);
+      return more.length;
+    })
+    .finally(() => (topUpJob = null));
+  return topUpJob;
+}
+async function addRelated() {
+  const song = current();
+  if (!relatedOn || !song || relatedFor === song.id || !audio.duration || audio.currentTime < audio.duration * 0.8) return;
+  relatedFor = song.id;
+  const query = new URLSearchParams({ artist: song.artist, album: song.album || "", language: state.lang });
+  try {
+    const data = await getJson(`/api/related/${encodeURIComponent(song.id)}?${query}`);
+    if (current()?.id === song.id) state.queue.splice(state.index + 1, 0, ...freshOnly(data.songs).slice(0, 6));
+  } catch (_) {}
+}
+function playFrom(list, index, related = true) {
+  relatedOn = related;
   state.queue = [...list];
   state.index = index;
   state.fails = 0;
@@ -120,6 +147,7 @@ function showSong(song) {
   syncButtons();
   loadLyrics(song);
   updateNotification();
+  if (state.repeat !== 1 && state.queue.length - state.index < 15) topUp().catch(() => {});
   if ("mediaSession" in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: song.title, artist: song.artist, artwork: song.image ? [{ src: song.image, sizes: "500x500" }] : [],
@@ -146,11 +174,10 @@ async function next() {
   }
   if (state.index < state.queue.length - 1) { state.index++; return start(); }
   if (state.repeat === 1) { state.index = 0; return start(); }
-  // End of the queue: ask for more songs.
+  // End of the queue: get more songs.
   try {
-    const more = (await suggest(true)).songs.filter((s) => !state.queue.some((q) => q.id === s.id));
-    if (!more.length) return toast("No more songs right now");
-    state.queue.push(...more);
+    await topUp();
+    if (state.index >= state.queue.length - 1) return toast("No more songs right now");
     state.index++;
     start();
   } catch (_) { toast("Couldn't load more songs"); }
@@ -173,6 +200,7 @@ audio.onerror = () => {
   next();
 };
 audio.ontimeupdate = () => {
+  addRelated();
   syncLyrics();
   noteListen();
   $("cur").textContent = fmt(audio.currentTime);
@@ -267,11 +295,25 @@ function renderCards(box, songs, emptyText = "") {
   }));
   if (!songs.length && emptyText) box.append(el("p", { className: "empty", textContent: emptyText }));
 }
+const photos = new Map();
+function artistPhoto(name) {
+  if (!photos.has(name)) {
+    photos.set(name, getJson("/api/artist-photo?name=" + encodeURIComponent(name))
+      .then((data) => data.image)
+      .catch(() => { photos.delete(name); return ""; }));
+  }
+  return photos.get(name);
+}
+function artistCircle(name) {
+  const face = el("i", { textContent: name.charAt(0).toUpperCase() });
+  artistPhoto(name).then((image) => {
+    if (image) face.replaceChildren(el("img", { src: image, alt: "" }));
+  });
+  return el("button", { className: "artist", onclick: () => openArtist(name) }, face, el("span", { textContent: name }));
+}
 function renderShelves() {
   const artists = [...new Set([...state.follows, ...state.history.map(firstArtist), ...state.liked.map(firstArtist)])].slice(0, 10);
-  $("artistRow").replaceChildren(...artists.map((name) => el("button", {
-    className: "artist", onclick: () => openArtist(name),
-  }, el("i", { textContent: name.charAt(0).toUpperCase() }), el("span", { textContent: name }))));
+  $("artistRow").replaceChildren(...artists.map(artistCircle));
   renderCards($("recentRow"), state.history.slice(0, 15));
   renderCards($("favRow"), state.liked.slice(0, 30));
   $("artistBox").hidden = !artists.length;
@@ -340,8 +382,13 @@ function openSheet(title) {
 }
 $("sheetClose").onclick = () => ($("sheet").hidden = true);
 $("sheet").onclick = (e) => { if (e.target === $("sheet")) $("sheet").hidden = true; };
-function showQueue() {
+async function showQueue() {
   openSheet("Up Next");
+  if (state.repeat !== 1 && state.queue.length - state.index < 15) {
+    renderList($("sheetBody"), [], "Finding more songs…");
+    await topUp().catch(() => {});
+    if ($("sheet").hidden || $("sheetTitle").textContent !== "Up Next") return;
+  }
   const upcoming = state.queue.slice(state.index);
   renderList($("sheetBody"), upcoming, "Nothing queued.");
   // Keep the same queue when a row is tapped.
@@ -469,7 +516,9 @@ async function openArtist(name) {
     if (id !== artistRequest) return;
     const songs = data.songs.filter((song) => song.artist.toLowerCase().includes(artist.toLowerCase()));
     const popular = songs.length ? songs : data.songs;
-    if (popular[0]?.image) $("artistPhoto").src = popular[0].image;
+    const photo = (await artistPhoto(artist)) || popular[0]?.image;
+    if (id !== artistRequest) return;
+    if (photo) $("artistPhoto").src = photo;
     $("artistBio").textContent = popular.length ? popular.length + " tracks found" : "Artist music";
     renderList($("artistSongs"), popular, "No songs found for this artist.");
   } catch (_) {
@@ -528,9 +577,12 @@ function renderMe() {
   }
   else if (state.tab === "history") renderList($("meList"), state.history, "Songs you listen to will appear here.");
   else {
-    $("meList").replaceChildren(...state.follows.map((name) => el("button", {
-      className: "song", onclick: () => openArtist(name),
-    }, el("div", { className: "meta" }, el("b", { textContent: name })))));
+    $("meList").replaceChildren(...state.follows.map((name) => {
+      const row = el("button", { className: "song", onclick: () => openArtist(name) },
+        el("div", { className: "meta" }, el("b", { textContent: name })));
+      artistPhoto(name).then((image) => { if (image) row.prepend(el("img", { src: image, alt: "" })); });
+      return row;
+    }));
     if (!state.follows.length) $("meList").append(el("p", { className: "empty", textContent: "Follow artists from the player." }));
   }
 }
