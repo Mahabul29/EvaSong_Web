@@ -84,6 +84,8 @@ def https(url):
 
 
 def best_image(field):
+    if isinstance(field, dict):
+        field = field.get("url") or field.get("link") or field.get("500x500") or field.get("image")
     if isinstance(field, list):
         for item in reversed(field):
             url = clean(item.get("url") or item.get("link")) if isinstance(item, dict) else clean(item)
@@ -208,6 +210,7 @@ def search_artists(query, limit=20):
 def search_songs(query, limit=20, page=1):
     def build():
         for base in API_BASES:
+            # Primary route used by the Android app.
             try:
                 r = requests.get(f"{base}/api/search/songs",
                                  params={"query": query, "limit": limit, "page": page}, timeout=8)
@@ -216,7 +219,18 @@ def search_songs(query, limit=20, page=1):
                 if songs:
                     return songs
             except (requests.RequestException, ValueError):
-                app.logger.warning("Music API failed: %s", base)
+                app.logger.warning("Music API search/songs failed: %s", base)
+
+            # Same compatibility fallback as Android's JioSaavnApi.searchFallback().
+            try:
+                r = requests.get(f"{base}/api/search",
+                                 params={"q": query, "limit": limit, "page": page}, timeout=8)
+                r.raise_for_status()
+                songs = parse_songs(r.json())
+                if songs:
+                    return songs
+            except (requests.RequestException, ValueError):
+                app.logger.warning("Music API search fallback failed: %s", base)
         return []
     return cached(("search", query.lower(), limit, page), 900, build)
 
