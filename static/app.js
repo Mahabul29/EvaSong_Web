@@ -269,7 +269,7 @@ function renderCards(box, songs, emptyText = "") {
 function renderShelves() {
   const artists = [...new Set([...state.follows, ...state.history.map(firstArtist), ...state.liked.map(firstArtist)])].slice(0, 10);
   $("artistRow").replaceChildren(...artists.map((name) => el("button", {
-    className: "artist", onclick: () => { show("search"); search(name); },
+    className: "artist", onclick: () => openArtist(name),
   }, el("i", { textContent: name.charAt(0).toUpperCase() }), el("span", { textContent: name }))));
   renderCards($("recentRow"), state.history.slice(0, 15));
   renderCards($("favRow"), state.liked.slice(0, 30));
@@ -395,7 +395,60 @@ function showAddLanguage() {
   $("sheetBody").append(...rows, ...removable);
 }
 
-/* ---------- search ---------- */
+/* ---------- search and random discovery ---------- */
+const randomQueries = ["Romantic Hindi songs", "Latest English hits", "Punjabi hits", "Assamese songs", "Bengali hits", "Lo-fi music", "Party songs", "90s classics", "Indie pop", "Acoustic songs"];
+let randomRequest = 0;
+async function loadRandomSuggestions() {
+  const id = ++randomRequest;
+  const box = $("randomPicks");
+  if (!box) return;
+  renderCards(box, [], "Finding something new…");
+  const query = randomQueries[Math.floor(Math.random() * randomQueries.length)];
+  try {
+    const data = await getJson("/api/search?q=" + encodeURIComponent(query));
+    if (id !== randomRequest) return;
+    const songs = data.songs.slice().sort(() => Math.random() - 0.5).slice(0, 8);
+    renderCards(box, songs, "No suggestions right now. Tap Surprise me.");
+  } catch (_) {
+    if (id === randomRequest) renderCards(box, [], "Couldn't load suggestions. Try again.");
+  }
+}
+async function openArtist(name) {
+  const artist = (name || "").trim();
+  if (!artist) return;
+  $("artistName").textContent = artist;
+  $("artistBio").textContent = "Popular songs and releases";
+  $("artistPhoto").src = "";
+  $("artistPhoto").alt = artist + " profile picture";
+  $("artistFollow").textContent = state.follows.includes(artist) ? "Following" : "Follow";
+  renderList($("artistSongs"), [], "Loading artist songs…");
+  show("artist");
+  const id = ++artistRequest;
+  try {
+    const data = await getJson("/api/search?q=" + encodeURIComponent(artist));
+    if (id !== artistRequest) return;
+    const songs = data.songs.filter((song) => song.artist.toLowerCase().includes(artist.toLowerCase()));
+    const popular = songs.length ? songs : data.songs;
+    if (popular[0]?.image) $("artistPhoto").src = popular[0].image;
+    $("artistBio").textContent = popular.length ? popular.length + " tracks found" : "Artist music";
+    renderList($("artistSongs"), popular, "No songs found for this artist.");
+  } catch (_) {
+    renderList($("artistSongs"), [], "Couldn't load artist songs.");
+  }
+}
+let artistRequest = 0;
+$("artistBack").onclick = () => show("music");
+$("artistFollow").onclick = () => {
+  const name = $("artistName").textContent;
+  if (!name) return;
+  const following = state.follows.includes(name);
+  state.follows = following ? state.follows.filter((n) => n !== name) : [name, ...state.follows];
+  save("follows", state.follows);
+  $("artistFollow").textContent = following ? "Follow" : "Following";
+  renderMe();
+  toast(following ? "Unfollowed " + name : "Following " + name);
+};
+$("randomAgain").onclick = loadRandomSuggestions;
 let searchRequest = 0;
 async function search(query) {
   if (!query) return;
@@ -435,7 +488,7 @@ function renderMe() {
   else if (state.tab === "history") renderList($("meList"), state.history, "Songs you listen to will appear here.");
   else {
     $("meList").replaceChildren(...state.follows.map((name) => el("button", {
-      className: "song", onclick: () => { show("search"); search(name); },
+      className: "song", onclick: () => openArtist(name),
     }, el("div", { className: "meta" }, el("b", { textContent: name })))));
     if (!state.follows.length) $("meList").append(el("p", { className: "empty", textContent: "Follow artists from the player." }));
   }
@@ -456,12 +509,15 @@ $("editProfile").onclick = () => {
 /* ---------- player buttons ---------- */
 $("like").onclick = () => {
   const song = current();
+  if (!song) return;
   const without = state.liked.filter((s) => s.id !== song.id);
-  state.liked = without.length === state.liked.length ? [song, ...without] : without;
+  const liked = without.length === state.liked.length;
+  state.liked = liked ? [song, ...without] : without;
   save("liked", state.liked);
-  window.evaSync?.like(song, state.liked.some((s) => s.id === song.id));
+  window.evaSync?.like(song, liked);
   syncButtons();
   renderMe();
+  toast(liked ? "♥ Added to your liked songs" : "Removed from liked songs");
 };
 $("follow").onclick = () => {
   const name = firstArtist(current());
@@ -471,7 +527,7 @@ $("follow").onclick = () => {
   syncButtons();
   renderMe();
 };
-$("bigArtist").onclick = () => { $("player").hidden = true; show("search"); search(firstArtist(current())); };
+$("bigArtist").onclick = () => { $("player").hidden = true; openArtist(firstArtist(current())); };
 $("play").onclick = $("miniPlay").onclick = toggle;
 $("next").onclick = $("miniNext").onclick = next;
 $("prev").onclick = prev;
@@ -518,9 +574,11 @@ function show(view) {
   history.replaceState(null, "", "#" + view);
   scrollTo(0, 0);
   if (view === "music" && newListens >= 3) loadSuggestions(homeRequest, false);
+  if (view === "search") loadRandomSuggestions();
 }
 document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => show(b.dataset.view)));
 $("refresh").onclick = () => loadSuggestions(++homeRequest, true);
+$("randomAgain").onclick = loadRandomSuggestions;
 $("setLang").onchange = (e) => setLanguage(e.target.value);
 $("setUi").value = state.ui;
 $("setUi").onchange = (e) => { state.ui = e.target.value; save("ui", state.ui); applyUiLanguage(); markLanguage(); };
