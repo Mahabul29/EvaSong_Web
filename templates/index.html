@@ -42,8 +42,25 @@
     <form id="searchForm" role="search">
       <input id="q" type="search" placeholder="Search songs, artists, moods…" autocomplete="off">
     </form>
+    <div class="row-title"><h2>Random Suggestions</h2><button class="pill" id="randomAgain">Surprise me</button></div>
+    <div id="randomPicks" class="cards"></div>
     <div class="chips small" id="cats"></div>
     <div id="results" class="list"></div>
+  </section>
+
+  <section id="view-artist" class="view" hidden>
+    <button class="pill artist-back" id="artistBack">← Back</button>
+    <div class="artist-profile">
+      <img id="artistPhoto" src="" alt="Artist profile picture">
+      <div class="artist-info">
+        <p class="muted">ARTIST</p>
+        <h1 id="artistName"></h1>
+        <p class="muted" id="artistBio">Popular songs and releases</p>
+        <button class="pill accent" id="artistFollow">Follow</button>
+      </div>
+    </div>
+    <h2 class="sec">Popular Songs</h2>
+    <div id="artistSongs" class="list"></div>
   </section>
 
   <section id="view-me" class="view" hidden>
