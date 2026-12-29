@@ -94,7 +94,22 @@ function noteListen() {
 let relatedOn = true;
 let relatedFor = null;
 let topUpJob = null;
-const freshOnly = (songs) => songs.filter((s) => !state.queue.some((q) => q.id === s.id) && !state.stats.skipped.includes(label(s)));
+/* One song is listed under many ids (single, album, "From …" versions), so compare names too. */
+const songKey = (s) => (s.title.replace(/\(.*?\)|\[.*?\]|\s[-–|]\s.*$/g, "").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "") || s.id);
+function unique(songs, taken = []) {
+  const seen = new Set(taken.flatMap((s) => [s.id, songKey(s)]));
+  return songs.filter((s) => {
+    if (seen.has(s.id) || seen.has(songKey(s))) return false;
+    seen.add(s.id).add(songKey(s));
+    return true;
+  });
+}
+/* Songs added automatically: not queued, not skipped and, while there are others, not just heard. */
+function freshOnly(songs) {
+  const wanted = songs.filter((s) => !state.stats.skipped.includes(label(s)));
+  const unheard = unique(wanted, [...state.queue, ...state.history]);
+  return unheard.length ? unheard : unique(wanted, state.queue);
+}
 function topUp() {
   topUpJob ||= getJson("/api/upnext?language=" + encodeURIComponent(state.lang))
     .then((data) => {
@@ -118,8 +133,10 @@ async function addRelated() {
 }
 function playFrom(list, index, related = true) {
   relatedOn = related;
-  state.queue = [...list];
-  state.index = index;
+  const picked = list[index];
+  // The listener's own lists play as saved; suggested lists drop second copies of a song.
+  state.queue = related ? [...unique(list.slice(0, index), [picked]), picked, ...unique(list.slice(index + 1), [picked, ...list.slice(0, index)])] : [...list];
+  state.index = state.queue.indexOf(picked);
   state.fails = 0;
   start();
 }
