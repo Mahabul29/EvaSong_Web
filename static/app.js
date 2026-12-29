@@ -22,7 +22,7 @@ const HI = {
   played: "चलाए गए", likedTab: "पसंदीदा गाने", artistsTab: "कलाकार", historyTab: "इतिहास", settings: "सेटिंग्स",
   musicLang: "गानों की भाषा", appLang: "ऐप की भाषा", quality: "ऑडियो क्वालिटी", sleep: "स्लीप टाइमर",
   share: "EvaSong शेयर करें", install: "वेब ऐप इंस्टॉल करें", telegram: "टेलीग्राम से जुड़ें", clear: "मेरा डेटा मिटाएँ", music: "म्यूज़िक",
-  search: "खोजें", me: "मैं", about: "EvaSong: गाने खोजें और सुनें। लाइब्रेरी सिंक करने के लिए “मैं” पेज पर साइन इन करें।",
+  search: "खोजें", me: "मैं", about: "EvaSong: गाने खोजें और सुनें।",
 };
 const EN = {};
 document.querySelectorAll("[data-t]").forEach((el) => (EN[el.dataset.t] = el.textContent));
@@ -575,7 +575,6 @@ $("artistFollow").onclick = () => {
   const following = state.follows.includes(name);
   state.follows = following ? state.follows.filter((n) => n !== name) : [name, ...state.follows];
   save("follows", state.follows);
-  window.evaSync?.follow(name, !following);
   $("artistFollow").textContent = following ? "Follow" : "Following";
   renderMe();
   toast(following ? "Unfollowed " + name : "Following " + name);
@@ -705,7 +704,6 @@ $("like").onclick = () => {
   const liked = without.length === state.liked.length;
   state.liked = liked ? [song, ...without] : without;
   save("liked", state.liked);
-  window.evaSync?.like(song, liked);
   updateNotification();
   syncButtons();
   renderMe();
@@ -715,7 +713,6 @@ $("follow").onclick = () => {
   const name = firstArtist(current());
   state.follows = state.follows.includes(name) ? state.follows.filter((n) => n !== name) : [name, ...state.follows];
   save("follows", state.follows);
-  window.evaSync?.follow(name, state.follows.includes(name));
   syncButtons();
   renderMe();
 };

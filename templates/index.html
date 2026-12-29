@@ -77,8 +77,6 @@
       <div><h2 id="pName">Listener</h2><p id="pUser" class="muted"></p></div>
       <button class="pill" id="editProfile" data-t="edit">Edit</button>
     </div>
-    <button class="setting" id="signIn">Sign in with Google</button>
-    <p class="muted sync" id="syncNote"></p>
     <div class="stats">
       <div><b id="sLikes">0</b><span data-t="likes">Likes</span></div>
       <div><b id="sFollow">0</b><span data-t="following">Following</span></div>
@@ -116,7 +114,7 @@
     <a class="setting" href="/download" data-t="getApp">Download App</a>
     <a class="setting" href="{{ telegram }}" target="_blank" rel="noopener" data-t="telegram">Join Telegram</a>
     <button class="setting danger" id="clearData" data-t="clear">Clear my data</button>
-    <p class="muted" data-t="about">EvaSong: discover and stream songs. Sign in on the Me page to sync your library.</p>
+    <p class="muted" data-t="about">EvaSong: discover and stream songs.</p>
   </section>
 </main>
 
@@ -176,9 +174,7 @@
 </nav>
 
 <audio id="audio" preload="metadata"></audio>
-<script type="application/json" id="firebaseConfig">{{ firebase|tojson }}</script>
 <script src="{{ url_for('static', filename='app.js') }}"></script>
-<script type="module" src="{{ url_for('static', filename='auth.js') }}"></script>
 <script src="{{ url_for('static', filename='pwa.js') }}"></script>
 </body>
 </html>
