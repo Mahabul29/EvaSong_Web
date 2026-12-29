@@ -1,7 +1,7 @@
 "use strict";
 // Network first, so a new deploy shows at once. The cache only covers going offline.
 // Songs and API calls are never cached.
-const CACHE = "evasong-v6";
+const CACHE = "evasong-v7";
 const SHELL = ["/", "/download", "/static/style.css", "/static/app.js", "/static/pwa.js", "/static/auth.js", "/static/icon-192.png", "/static/logo.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -21,4 +21,13 @@ self.addEventListener("fetch", (e) => {
     }
     return res;
   }).catch(() => caches.match(url.pathname)));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  const id = e.notification.data?.id;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    if (e.action === "like") return list.forEach((c) => c.postMessage({ type: "like", id }));
+    e.notification.close();
+    return list.length ? list[0].focus() : self.clients.openWindow("/");
+  }));
 });

@@ -119,6 +119,7 @@ function showSong(song) {
   document.querySelectorAll(".song").forEach((r) => r.classList.toggle("on", r.dataset.id === song.id));
   syncButtons();
   loadLyrics(song);
+  updateNotification();
   if ("mediaSession" in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: song.title, artist: song.artist, artwork: song.image ? [{ src: song.image, sizes: "500x500" }] : [],
@@ -395,6 +396,45 @@ function showAddLanguage() {
   $("sheetBody").append(...rows, ...removable);
 }
 
+/* ---------- like button in notifications ---------- */
+let likeNotify = load("likeNotify", false);
+const canNotify = () => "serviceWorker" in navigator && "Notification" in window && Notification.permission === "granted";
+async function updateNotification() {
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    const worker = await navigator.serviceWorker.ready;
+    const song = current();
+    if (!likeNotify || !song || !canNotify()) {
+      (await worker.getNotifications({ tag: "eva-like" })).forEach((n) => n.close());
+      return;
+    }
+    const liked = state.liked.some((s) => s.id === song.id);
+    await worker.showNotification(song.title, {
+      tag: "eva-like", body: song.artist, icon: "/static/icon-192.png", silent: true,
+      data: { id: song.id }, actions: [{ action: "like", title: liked ? "♥ Liked" : "♡ Like" }],
+    });
+  } catch (error) { console.warn(error); }
+}
+function drawLikeNotify() {
+  $("likeNotify").textContent = "Like button in notifications: " + (likeNotify && canNotify() ? "On" : "Off");
+}
+$("likeNotify").onclick = async () => {
+  if (!("Notification" in window) || !("serviceWorker" in navigator)) return toast("This browser doesn't support it");
+  if (likeNotify && canNotify()) likeNotify = false;
+  else {
+    likeNotify = (await Notification.requestPermission()) === "granted";
+    if (!likeNotify) toast("Allow notifications for this site in your browser settings");
+  }
+  save("likeNotify", likeNotify);
+  drawLikeNotify();
+  updateNotification();
+};
+navigator.serviceWorker?.addEventListener("message", (e) => {
+  if (e.data?.type === "like" && current()?.id === e.data.id) $("like").onclick();
+});
+navigator.serviceWorker?.startMessages();
+drawLikeNotify();
+
 /* ---------- search and random discovery ---------- */
 const randomQueries = ["Romantic Hindi songs", "Latest English hits", "Punjabi hits", "Assamese songs", "Bengali hits", "Lo-fi music", "Party songs", "90s classics", "Indie pop", "Acoustic songs"];
 let randomRequest = 0;
@@ -444,6 +484,7 @@ $("artistFollow").onclick = () => {
   const following = state.follows.includes(name);
   state.follows = following ? state.follows.filter((n) => n !== name) : [name, ...state.follows];
   save("follows", state.follows);
+  window.evaSync?.follow(name, !following);
   $("artistFollow").textContent = following ? "Follow" : "Following";
   renderMe();
   toast(following ? "Unfollowed " + name : "Following " + name);
@@ -515,6 +556,7 @@ $("like").onclick = () => {
   state.liked = liked ? [song, ...without] : without;
   save("liked", state.liked);
   window.evaSync?.like(song, liked);
+  updateNotification();
   syncButtons();
   renderMe();
   toast(liked ? "♥ Added to your liked songs" : "Removed from liked songs");
@@ -537,6 +579,7 @@ $("miniClose").onclick = () => {
   state.queue = [];
   state.index = -1;
   $("mini").hidden = true;
+  updateNotification();
   $("play").textContent = $("miniPlay").textContent = "▶";
   document.querySelectorAll(".song.on").forEach((r) => r.classList.remove("on"));
 };
