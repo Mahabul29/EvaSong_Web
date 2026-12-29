@@ -1,0 +1,9 @@
+[build]
+  command = "echo 'EvaSong Netlify proxy deployment'"
+  publish = "netlify"
+
+[[redirects]]
+  from = "/*"
+  to = "https://wispy-evaleen-evasong-c595489e.cloud.mistral.run/:splat"
+  status = 200
+  force = true
