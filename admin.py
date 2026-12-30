@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from flask import redirect, render_template, request, session
 
 MONGODB_URL = os.getenv("MONGODB_URL", "").strip()
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "").strip()
 IST = timezone(timedelta(hours=5, minutes=30))
 _users = None
 
@@ -72,7 +72,7 @@ def admin_pages(app, allowed):
         if not allowed(("login", ip), 5, 600):
             return page("Too many tries. Wait 10 minutes.", 429)
         if not (ADMIN_PASSWORD and hmac.compare_digest(
-                request.form.get("password", "").encode(), ADMIN_PASSWORD.encode())):
+                request.form.get("password", "").strip().encode(), ADMIN_PASSWORD.encode())):
             return page("Wrong password.", 401)
         session.permanent = True
         session["admin"] = True
