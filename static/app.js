@@ -805,3 +805,15 @@ markLanguage();
 renderMe();
 show(location.hash.slice(1));
 loadHome();
+
+// Anonymous user count for the admin page: a random ID for this browser.
+(() => {
+  try {
+    let id = localStorage.getItem("eva_visitor");
+    if (!id) {
+      id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem("eva_visitor", id);
+    }
+    fetch("/api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => {});
+  } catch (_) {}
+})();

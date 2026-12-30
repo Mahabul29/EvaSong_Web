@@ -26,3 +26,10 @@ Without a key the site still works and shows a language mix instead of AI picks.
 | `JIOSAAVN_API_URL` | Optional music API override |
 | `APK_URL` | Optional new APK download link |
 | `TELEGRAM_URL` | Optional Telegram link |
+| `MONGODB_URL` | MongoDB connection string for the user count |
+| `ADMIN_PASSWORD` | Password for `/admin` |
+| `SECRET_KEY` | Optional: keeps the admin logged in across restarts |
+
+## Admin
+
+Open `/admin` and enter `ADMIN_PASSWORD`. A user is one browser or device; no names or IP addresses are stored.

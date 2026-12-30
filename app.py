@@ -12,10 +12,15 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 from flask import Flask, jsonify, redirect, render_template, request
 
+from admin import admin_pages, record_visit
 from seeds import ARTIST_SEEDS, TEMPLATES
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024
+# A random key only means the admin has to log in again after a restart.
+app.secret_key = os.getenv("SECRET_KEY") or os.urandom(32)
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SECURE=True, SESSION_COOKIE_SAMESITE="Strict",
+                  PERMANENT_SESSION_LIFETIME=12 * 3600)
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODELS = [m for m in (os.getenv("GEMINI_MODEL", "").strip(), "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-3.6-flash") if m]
@@ -373,6 +378,17 @@ def string_list(value, limit):
 
 
 # ---------- routes ----------
+
+admin_pages(app, allowed)
+
+
+@app.post("/api/visit")
+def api_visit():
+    data = request.get_json(silent=True)
+    visitor = data.get("id") if isinstance(data, dict) else None
+    if isinstance(visitor, str) and re.fullmatch(r"[a-f0-9-]{16,40}", visitor) and allowed("visit", 600, 60):
+        record_visit(visitor)
+    return "", 204
 
 @app.get("/")
 def home():

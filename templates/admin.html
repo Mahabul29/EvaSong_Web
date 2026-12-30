@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>EvaSong Admin</title>
+  <style>
+    body { margin: 0; padding: 24px 16px; background: #101014; color: #f4f4f5; font: 16px system-ui, sans-serif; }
+    main { max-width: 420px; margin: 0 auto; }
+    .card { background: #1c1c22; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+    .card b { display: block; font-size: 32px; }
+    input, button { box-sizing: border-box; width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 10px; border: 1px solid #333; font: inherit; background: #1c1c22; color: inherit; }
+    button { background: #7c3aed; border: 0; cursor: pointer; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>EvaSong Admin</h1>
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  {% if logged_in %}
+    {% for label, value in numbers or [] %}<div class="card">{{ label }}<b>{{ value }}</b></div>{% endfor %}
+    <form method="post" action="/admin/logout"><button>Log out</button></form>
+  {% else %}
+    <form method="post" action="/admin">
+      <input type="password" name="password" placeholder="Admin password" autocomplete="current-password" required>
+      <button>Log in</button>
+    </form>
+  {% endif %}
+</main>
+</body>
+</html>
