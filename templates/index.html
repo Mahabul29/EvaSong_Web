@@ -25,6 +25,8 @@
     <p class="muted" id="greetSub">What do you want to listen to?</p>
     <div class="chips small" id="chips"></div>
     <div id="homeMain">
+      <img class="banner" src="{{ url_for('static', filename='banner.jpg') }}" alt="">
+      <h2 class="sec" data-t="newSongs">New Releases</h2><div id="newList" class="cards"></div>
       <div class="row-title">
         <h2 id="mixTitle">Suggested for You</h2>
         <button class="pill" id="refresh" data-t="refresh">Refresh</button>
@@ -34,7 +36,6 @@
       <div id="recentBox"><h2 class="sec" data-t="recent">Recently Played</h2><div id="recentRow" class="cards"></div></div>
       <div id="favBox"><h2 class="sec" data-t="favorites">Your Favorites</h2><div id="favRow" class="cards"></div></div>
       <h2 class="sec" data-t="trending">Trending Now</h2><div id="trendRow" class="cards"></div>
-      <h2 class="sec" data-t="newSongs">New Releases</h2><div id="newList" class="list"></div>
     </div>
   </section>
 

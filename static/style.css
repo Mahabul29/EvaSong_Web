@@ -52,6 +52,7 @@ body.download{padding-bottom:40px;text-align:center}
 .download h1{margin-bottom:8px}
 .cta{display:inline-block;margin:26px 0;padding:16px 34px;border-radius:99px;background:var(--grad);font-weight:800;font-size:1.1rem}
 .download ol{text-align:left;max-width:360px;margin:12px auto;padding-left:22px;line-height:1.9;color:var(--soft)}
+.banner{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:18px;margin-top:12px}
 .greet{font-size:1.4rem;margin-top:10px}
 .greet em{font-style:normal;color:var(--pink)}
 .sec{margin:18px 0 8px}

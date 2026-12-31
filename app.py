@@ -128,6 +128,8 @@ def normalize(raw):
         "duration": duration,
         "language": clean(raw.get("language")).lower(),
         "urls": urls,
+        "year": str(raw.get("year") or "")[:4],
+        "released": str(raw.get("releaseDate") or "")[:10],
     }
 
 
@@ -208,6 +210,20 @@ def random_songs(language, count=30):
         batches = pool.map(lambda q: search_songs(q, 25, random.randint(1, 3)), queries)
     songs = list({s["id"]: s for s in in_language([s for b in batches for s in b], language)}.values())
     random.shuffle(songs)
+    return songs[:count]
+
+
+def new_songs(language, this_year, count=12):
+    """Only songs from this year or last year, newest first."""
+    queries = [f"New {language} songs {this_year}", f"Latest {language} songs {this_year}",
+               f"New {language} songs {this_year - 1}", f"Latest {language} hits"]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        batches = pool.map(lambda q: search_songs(q, 40), queries)
+    songs = in_language([s for b in batches for s in b], language)
+    recent = {str(this_year), str(this_year - 1)}
+    # The same song often appears on several albums, so keep one per title and artist.
+    songs = list({(s["title"].lower(), s["artist"].lower()): s for s in songs if s["year"] in recent}.values())
+    songs.sort(key=lambda s: (s["released"] or s["year"]), reverse=True)
     return songs[:count]
 
 
@@ -472,6 +488,15 @@ def api_trending():
     language = language if language in LANGUAGES else "Hindi"
     today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 19800))  # India date
     return jsonify(songs=cached(("trending", language, today), 86400, lambda: random_songs(language)))
+
+
+@app.get("/api/new")
+def api_new():
+    language = request.args.get("language")
+    language = language if language in LANGUAGES else "Hindi"
+    today = time.gmtime(time.time() + 19800)  # India date
+    day = time.strftime("%Y-%m-%d", today)
+    return jsonify(songs=cached(("new", language, day), 21600, lambda: new_songs(language, today.tm_year)))
 
 
 @app.get("/api/artists")

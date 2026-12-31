@@ -377,11 +377,12 @@ function renderShelves() {
 }
 let homeRequest = 0;
 async function loadShelves(id) {
-  for (const [box, query, render] of [["trendRow", `Top ${state.lang} songs`, renderCards], ["newList", `Latest ${state.lang} hits`, renderList]]) {
-    render($(box), [], "Loading…");
-    getJson("/api/search?q=" + encodeURIComponent(query))
-      .then((data) => { if (id === homeRequest) render($(box), data.songs.slice(0, 12), "No songs found."); })
-      .catch(() => { if (id === homeRequest) render($(box), [], "Couldn't load songs."); });
+  for (const [box, url] of [["trendRow", "/api/search?q=" + encodeURIComponent(`Top ${state.lang} songs`)],
+    ["newList", "/api/new?language=" + encodeURIComponent(state.lang)]]) {
+    renderCards($(box), [], "Loading…");
+    getJson(url)
+      .then((data) => { if (id === homeRequest) renderCards($(box), data.songs.slice(0, 12), "No songs found."); })
+      .catch(() => { if (id === homeRequest) renderCards($(box), [], "Couldn't load songs."); });
   }
 }
 async function loadSuggestions(id, refresh) {
