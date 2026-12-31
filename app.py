@@ -29,10 +29,13 @@ GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 TELEGRAM_URL = os.getenv("TELEGRAM_URL", "https://t.me/+8pRE58uYZZIzYjJl")
 
 # Same music APIs the Android app uses. The first one that answers wins.
+# Same music APIs the Android app uses. The first one that answers wins.
 API_BASES = [u.rstrip("/") for u in (
     os.getenv("JIOSAAVN_API_URL", "").strip(),
+    "https://jio-saavn-api-lake.vercel.app",
     "jio-saavn-d30ixwoau-mahabul29s-projects.vercel.app",
 ) if u]
+
 
 LANGUAGES = ["Hindi", "English", "Bengali", "Assamese", "Punjabi", "Bhojpuri", "Haryanvi", "Marathi",
              "Gujarati", "Tamil", "Telugu", "Kannada", "Malayalam", "Odia", "Urdu", "Japanese"]
