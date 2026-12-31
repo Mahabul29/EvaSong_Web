@@ -25,6 +25,7 @@ app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SECURE=True, SESS
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODELS = [m for m in (os.getenv("GEMINI_MODEL", "").strip(), "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-3.6-flash") if m]
 APK_URL = os.getenv("APK_URL", "").strip() or "https://systematic-kelsy-mahavayst-c729839e.koyeb.app/dl/8046"
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 TELEGRAM_URL = os.getenv("TELEGRAM_URL", "https://t.me/+8pRE58uYZZIzYjJl")
 
 # Same music APIs the Android app uses. The first one that answers wins.
@@ -415,7 +416,30 @@ def api_visit():
 
 @app.get("/")
 def home():
-    return render_template("index.html", languages=LANGUAGES, telegram=TELEGRAM_URL, year=this_year())
+    return render_template("index.html", languages=LANGUAGES, telegram=TELEGRAM_URL, year=this_year(),
+                           google_client_id=GOOGLE_CLIENT_ID)
+
+
+@app.post("/api/login")
+def api_login():
+    """Checks the Google ID token with Google and returns the basic profile. Nothing is stored."""
+    data = request.get_json(silent=True)
+    token = data.get("credential") if isinstance(data, dict) else None
+    ip = request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[-1].strip()
+    if not (GOOGLE_CLIENT_ID and isinstance(token, str) and 0 < len(token) < 4096):
+        return jsonify(error="invalid"), 400
+    if not allowed("login:" + ip, 20, 600):
+        return jsonify(error="slow down"), 429
+    try:
+        r = requests.get("https://oauth2.googleapis.com/tokeninfo", params={"id_token": token}, timeout=8)
+        info = r.json() if r.ok else {}
+    except (requests.RequestException, ValueError):
+        return jsonify(error="unreachable"), 502
+    if (info.get("aud") != GOOGLE_CLIENT_ID or str(info.get("email_verified")).lower() != "true"
+            or info.get("iss") not in ("accounts.google.com", "https://accounts.google.com")):
+        return jsonify(error="rejected"), 401
+    return jsonify(name=info.get("name") or info["email"].split("@")[0], email=info["email"],
+                   picture=info.get("picture", ""))
 
 
 @app.get("/sw.js")

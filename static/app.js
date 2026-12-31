@@ -22,6 +22,7 @@ const HI = {
   played: "चलाए गए", likedTab: "पसंदीदा गाने", artistsTab: "कलाकार", historyTab: "इतिहास", settings: "सेटिंग्स",
   musicLang: "गानों की भाषा", appLang: "ऐप की भाषा", quality: "ऑडियो क्वालिटी", sleep: "स्लीप टाइमर",
   install: "वेब ऐप", telegram: "टेलीग्राम से जुड़ें", theme: "थीम", accent: "एक्सेंट रंग", lyrics: "गाने के बोल", shareApp: "वेब ऐप शेयर करें", shareSite: "वेबसाइट शेयर करें", deleteAcc: "अकाउंट मिटाएँ", aboutRow: "जानकारी", gAppearance: "दिखावट", gTimer: "टाइमर", gMore: "अन्य", gWebsite: "वेबसाइट", gAbout: "हमारे बारे में", home: "होम",
+  explore: "एक्सप्लोर", musicHistory: "म्यूज़िक इतिहास", likedArtists: "पसंदीदा कलाकार", terms: "नियम और शर्तें", installPage: "ऐप इंस्टॉल करें", moods: "मूड और शैली", topArtists: "लोकप्रिय कलाकार",
   search: "खोजें", library: "लाइब्रेरी", about: "FreeSong: गाने खोजें और सुनें।",
 };
 const EN = {};
@@ -668,6 +669,7 @@ function renderMe() {
   $("pUser").textContent = state.profile.user ? "@" + state.profile.user : "";
   $("avatar").textContent = state.profile.name.charAt(0).toUpperCase();
   $("sLikes").textContent = state.liked.length;
+  $("drawerLikes").textContent = `${state.liked.length} ${state.liked.length === 1 ? "song" : "songs"}`;
   $("sFollow").textContent = state.follows.length;
   $("sPlayed").textContent = state.played;
   renderShelves();
@@ -771,6 +773,7 @@ function show(view) {
   scrollTo(0, 0);
   if (view === "music" && newListens >= 3) loadSuggestions(homeRequest, false);
   if (view === "search") loadTrending();
+  if (view === "explore") loadExplore();
 }
 document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => show(b.dataset.view)));
 $("refresh").onclick = () => loadSuggestions(++homeRequest, true);
@@ -826,12 +829,115 @@ $("aboutSite").onclick = () => {
     el("p", { className: "muted", textContent: "FreeSong is a web music player. Search, listen, like songs and follow artists. It does not host or upload audio files." }),
     el("a", { className: "setting", href: "/legal", textContent: "Disclaimer, privacy and terms" }));
 };
-// There is no sign-in yet, so this removes what is saved in this browser.
+// Nothing is stored per account on the server, so this clears the browser (including the sign-in).
 $("deleteAccount").onclick = () => {
-  if (!confirm("Gmail accounts are not set up yet. Delete your likes, follows, history and settings from this browser?")) return;
+  if (!confirm("Delete your likes, follows, history and settings from this browser?")) return;
   try { Object.keys(localStorage).filter((k) => k.startsWith("eva_")).forEach((k) => localStorage.removeItem(k)); } catch (_) {}
   location.reload();
 };
+
+/* ---------- side menu ---------- */
+function setDrawer(open) {
+  $("drawer").hidden = !open;
+  $("menuButton").setAttribute("aria-expanded", String(open));
+  document.body.style.overflow = open ? "hidden" : "";
+}
+$("menuButton").onclick = () => setDrawer(true);
+$("drawerClose").onclick = () => setDrawer(false);
+$("drawer").onclick = (e) => { if (e.target === $("drawer")) setDrawer(false); };
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") setDrawer(false); });
+document.querySelectorAll("#drawer [data-go]").forEach((b) => (b.onclick = () => {
+  setDrawer(false);
+  if (b.dataset.tab) { state.tab = b.dataset.tab; renderMe(); }
+  show(b.dataset.go);
+}));
+
+/* ---------- explore ---------- */
+[["Romantic", "#c2185b"], ["Party", "#6a1b9a"], ["Sad", "#283593"], ["Lo-fi", "#00695c"], ["Workout", "#d84315"],
+  ["Devotional", "#a66300"], ["Retro", "#5d4037"], ["Punjabi", "#2e7d32"]].forEach(([mood, color]) => {
+  const tile = el("button", { textContent: mood, onclick: () => {
+    show("search");
+    search(mood === "Punjabi" ? "Punjabi songs" : `${state.lang} ${mood} songs`);
+  } });
+  tile.style.background = color;
+  $("moods").append(tile);
+});
+let exploreLang = null;
+async function loadExplore() {
+  const lang = state.lang;
+  if (exploreLang === lang) return;
+  exploreLang = lang;
+  const q = encodeURIComponent(lang);
+  renderCards($("exploreNew"), [], "Loading…");
+  renderList($("exploreTrend"), [], "Loading…");
+  $("exploreArtists").replaceChildren();
+  const retry = () => { if (exploreLang === lang) exploreLang = null; };
+  getJson("/api/new?language=" + q)
+    .then((d) => { if (lang === state.lang) renderCards($("exploreNew"), d.songs, "No new songs right now."); })
+    .catch(() => { retry(); renderCards($("exploreNew"), [], "Couldn't load songs."); });
+  getJson("/api/trending?language=" + q)
+    .then((d) => {
+      if (lang !== state.lang) return;
+      renderList($("exploreTrend"), d.songs.slice(0, 15), "No trending songs right now.");
+      $("exploreArtists").replaceChildren(...[...new Set(d.songs.map(firstArtist))].slice(0, 12).map(artistCircle));
+    })
+    .catch(() => { retry(); renderList($("exploreTrend"), [], "Couldn't load songs."); });
+}
+
+/* ---------- Gmail sign-in (Google Identity Services) ---------- */
+const clientId = document.body.dataset.google;
+let user = load("google", null);
+let gsiJob = null;
+function loadGsi() {
+  gsiJob ||= new Promise((resolve, reject) => {
+    document.head.append(el("script", { src: "https://accounts.google.com/gsi/client", onload: resolve,
+      onerror: () => { gsiJob = null; reject(); } }));
+  }).then(() => google.accounts.id.initialize({ client_id: clientId, callback: signedIn }));
+  return gsiJob;
+}
+function drawAccount() {
+  if (!user) return;
+  $("account").replaceChildren(user.picture
+    ? el("img", { src: user.picture, alt: "", referrerPolicy: "no-referrer" })
+    : el("b", { textContent: user.name.charAt(0).toUpperCase() }));
+  $("account").setAttribute("aria-label", "Your account");
+}
+async function signedIn({ credential }) {
+  try {
+    user = await getJson("/api/login", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ credential }) });
+  } catch (_) { return toast("Sign-in failed. Try again."); }
+  save("google", user);
+  if (state.profile.name === "Listener") {
+    state.profile.name = user.name.slice(0, 30);
+    save("profile", state.profile);
+  }
+  drawAccount();
+  renderMe();
+  $("sheet").hidden = true;
+  toast("Signed in as " + user.email);
+}
+$("account").onclick = async () => {
+  openSheet(user ? "Your account" : "Sign in");
+  const body = $("sheetBody");
+  if (user) {
+    body.append(el("p", { textContent: user.name }), el("p", { className: "muted", textContent: user.email }),
+      el("button", { className: "setting danger", textContent: "Sign out", onclick: () => {
+        try { localStorage.removeItem("eva_google"); } catch (_) {}
+        window.google?.accounts.id.disableAutoSelect();
+        location.reload();
+      } }));
+    return;
+  }
+  if (!clientId) return body.append(el("p", { className: "muted", textContent: "Gmail sign-in isn't set up yet." }));
+  const box = el("div", { className: "gbox" });
+  body.append(box);
+  try {
+    await loadGsi();
+    google.accounts.id.renderButton(box, { theme: "filled_black", size: "large", shape: "pill", text: "signin_with" });
+  } catch (_) { box.textContent = "Couldn't reach Google. Check your connection."; }
+};
+drawAccount();
 
 applyUiLanguage();
 markLanguage();
