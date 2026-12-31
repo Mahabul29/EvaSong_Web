@@ -730,9 +730,6 @@ $("miniClose").onclick = () => {
   $("play").textContent = $("miniPlay").textContent = "▶";
   document.querySelectorAll(".song.on").forEach((r) => r.classList.remove("on"));
 };
-const seekBy = (seconds) => { if (audio.duration) audio.currentTime = Math.min(Math.max(audio.currentTime + seconds, 0), audio.duration); };
-$("back10").onclick = () => seekBy(-10);
-$("fwd10").onclick = () => seekBy(10);
 $("shuffle").onclick = () => {
   state.shuffle = !state.shuffle;
   $("shuffle").classList.toggle("active", state.shuffle);

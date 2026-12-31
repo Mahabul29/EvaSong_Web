@@ -85,9 +85,8 @@ body.download{padding-bottom:40px;text-align:center}
 .ptitle>button{width:42px;height:42px;font-size:1.6rem}
 .link{color:var(--soft);text-align:left}
 #seek{margin-top:12px;accent-color:var(--pink)}
-.times,.skips,.controls,.actions{display:flex;align-items:center;justify-content:space-between}
+.times,.controls,.actions{display:flex;align-items:center;justify-content:space-between}
 .times{color:var(--soft);font-size:.8rem}
-.skips{justify-content:center;gap:48px;margin-top:8px;color:var(--soft);font-weight:700}
 .controls{margin:14px 0;font-size:1.6rem}
 .controls .big{width:72px;height:72px;border-radius:50%;background:var(--grad)}
 #shuffle,#repeat{font-size:1.2rem;padding:6px;border-radius:10px;opacity:.55}
