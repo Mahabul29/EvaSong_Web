@@ -30,6 +30,7 @@ TELEGRAM_URL = os.getenv("TELEGRAM_URL", "https://t.me/+8pRE58uYZZIzYjJl")
 # Same music APIs the Android app uses. The first one that answers wins.
 API_BASES = [u.rstrip("/") for u in (
     os.getenv("JIOSAAVN_API_URL", "").strip(),
+    "https://jiosaavanapi.netlify.app",
     "https://cheerful-gianna-jsusuhdgdhd-5711db68.cloud.mistral.run",
     "https://shnwazdev-jiosaavn-apii.vercel.app",
 ) if u]
