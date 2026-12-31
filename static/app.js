@@ -12,7 +12,7 @@ function save(key, value) {
 const state = {
   liked: load("liked", []), history: load("history", []), follows: load("follows", []),
   played: load("played", 0), lang: load("lang", "Hindi"), ui: load("ui", "en"),
-  quality: load("quality", 160), playlists: load("playlists", []), langs: load("langs", ["Hindi", "English"]), stats: load("stats", { artists: {}, skipped: [] }), shuffle: false, repeat: 0, profile: load("profile", { name: "Listener", user: "" }),
+  quality: load("quality", 320), showLyrics: load("showLyrics", true), theme: load("theme", "dark"), accent: load("accent", "pink"), playlists: load("playlists", []), langs: load("langs", ["Hindi", "English"]), stats: load("stats", { artists: {}, skipped: [] }), shuffle: false, repeat: 0, profile: load("profile", { name: "Listener", user: "" }),
   queue: [], index: -1, mix: [], tab: "liked", fails: 0,
 };
 
@@ -21,7 +21,7 @@ const HI = {
   getApp: "ऐप डाउनलोड करें", other: "अन्य", refresh: "रीफ़्रेश", edit: "बदलें", likes: "पसंद", following: "फ़ॉलोइंग",
   played: "चलाए गए", likedTab: "पसंदीदा गाने", artistsTab: "कलाकार", historyTab: "इतिहास", settings: "सेटिंग्स",
   musicLang: "गानों की भाषा", appLang: "ऐप की भाषा", quality: "ऑडियो क्वालिटी", sleep: "स्लीप टाइमर",
-  share: "FreeSong शेयर करें", install: "वेब ऐप इंस्टॉल करें", telegram: "टेलीग्राम से जुड़ें", clear: "मेरा डेटा मिटाएँ", home: "होम",
+  install: "वेब ऐप", telegram: "टेलीग्राम से जुड़ें", theme: "थीम", accent: "एक्सेंट रंग", lyrics: "गाने के बोल", shareApp: "वेब ऐप शेयर करें", shareSite: "वेबसाइट शेयर करें", deleteAcc: "अकाउंट मिटाएँ", aboutRow: "जानकारी", gAppearance: "दिखावट", gTimer: "टाइमर", gMore: "अन्य", gWebsite: "वेबसाइट", gAbout: "हमारे बारे में", home: "होम",
   search: "खोजें", library: "लाइब्रेरी", about: "FreeSong: गाने खोजें और सुनें।",
 };
 const EN = {};
@@ -289,10 +289,11 @@ async function loadLyrics(song) {
   showLyrics(false);
   $("lyrics").replaceChildren();
   $("lyricsToggle").hidden = true;
+  if (!state.showLyrics) { lyricsId = null; return; }
   let lines = [];
   try { lines = (await getJson("/api/lyrics/" + encodeURIComponent(song.id))).lines; }
   catch (_) { if (lyricsId === song.id) lyricsId = null; return; } // try again next time
-  if (lyricsId !== song.id || !lines.length) return;
+  if (lyricsId !== song.id || !state.showLyrics || !lines.length) return;
   lyrics = lines;
   lyricIndex = -1;
   $("lyrics").replaceChildren(...lines.map((line) => {
@@ -530,9 +531,9 @@ async function updateNotification() {
   } catch (error) { console.warn(error); }
 }
 function drawLikeNotify() {
-  $("likeNotify").textContent = "Like button in notifications: " + (likeNotify && canNotify() ? "On" : "Off");
+  $("likeNotify").textContent = likeNotify && canNotify() ? "On" : "Off";
 }
-$("likeNotify").onclick = async () => {
+$("likeNotifyRow").onclick = async () => {
   if (!("Notification" in window) || !("serviceWorker" in navigator)) return toast("This browser doesn't support it");
   if (likeNotify && canNotify()) likeNotify = false;
   else {
@@ -799,8 +800,35 @@ $("share").onclick = async () => {
   } catch (_) {}
 };
 $("sharePlayer").onclick = $("share").onclick;
-$("clearData").onclick = () => {
-  if (!confirm("Delete your likes, follows, history and settings from this browser?")) return;
+function applyLook() {
+  document.documentElement.dataset.theme = state.theme;
+  document.documentElement.dataset.accent = state.accent;
+}
+applyLook();
+for (const [id, key] of [["setTheme", "theme"], ["setAccent", "accent"]]) {
+  $(id).value = state[key];
+  $(id).onchange = (e) => { state[key] = e.target.value; save(key, state[key]); applyLook(); };
+}
+$("setLyrics").checked = state.showLyrics;
+$("setLyrics").onchange = (e) => {
+  state.showLyrics = e.target.checked;
+  save("showLyrics", state.showLyrics);
+  lyricsId = null;
+  lyrics = [];
+  showLyrics(false);
+  $("lyricsToggle").hidden = true;
+  if (current()) loadLyrics(current());
+};
+$("shareSite").onclick = $("share").onclick;
+$("aboutSite").onclick = () => {
+  openSheet("About FreeSong");
+  $("sheetBody").append(
+    el("p", { className: "muted", textContent: "FreeSong is a web music player. Search, listen, like songs and follow artists. It does not host or upload audio files." }),
+    el("a", { className: "setting", href: "/legal", textContent: "Disclaimer, privacy and terms" }));
+};
+// There is no sign-in yet, so this removes what is saved in this browser.
+$("deleteAccount").onclick = () => {
+  if (!confirm("Gmail accounts are not set up yet. Delete your likes, follows, history and settings from this browser?")) return;
   try { Object.keys(localStorage).filter((k) => k.startsWith("eva_")).forEach((k) => localStorage.removeItem(k)); } catch (_) {}
   location.reload();
 };
