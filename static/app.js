@@ -750,7 +750,7 @@ $("sleepButton").onclick = () => {
     onclick: () => { setSleep(m); $("sheet").hidden = true; },
   })));
 };
-$("openPlayer").onclick = () => { $("player").hidden = false; lyricIndex = -1; syncLyrics(); };
+$("openPlayer").onclick = $("miniImg").onclick = () => { $("player").hidden = false; lyricIndex = -1; syncLyrics(); };
 $("closePlayer").onclick = () => ($("player").hidden = true);
 
 /* ---------- navigation and settings ---------- */
