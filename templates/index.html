@@ -10,14 +10,32 @@
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body data-telegram="{{ telegram }}">
+<body data-telegram="{{ telegram }}" data-google="{{ google_client_id }}">
 <header>
-  <a class="brand" href="/download" aria-label="Download the FreeSong app">
-    <img src="{{ url_for('static', filename='logo.png') }}" alt="">
-    <span>FreeSong</span>
-  </a>
-  <a class="pill accent" href="/download" data-t="getApp">Download App</a>
+  <button id="menuButton" class="menu-btn" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <form id="searchForm" role="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="q" type="search" placeholder="Search songs, albums, artists…" aria-label="Search" autocomplete="off">
+  </form>
+  <button id="account" class="account" aria-label="Sign in with Gmail"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg></button>
 </header>
+
+<div id="drawer" class="drawer" hidden>
+  <aside class="d-panel" aria-label="Menu">
+    <div class="d-head"><img src="{{ url_for('static', filename='logo.png') }}" alt=""><b>FreeSong</b><button id="drawerClose" aria-label="Close menu">✕</button></div>
+    <button class="d-item" data-go="music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v10h-6v-7H9v7H3z"/></svg><span data-t="home">Home</span></button>
+    <button class="d-item" data-go="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span data-t="explore">Explore</span></button>
+    <button class="d-item" data-go="me" data-tab="playlists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span data-t="library">Library</span></button>
+    <button class="d-item" data-go="me" data-tab="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg><span data-t="musicHistory">Listen history</span></button>
+    <button class="d-item" data-go="me" data-tab="artists"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 14 0v1M16 4a4 4 0 0 1 0 8M22 21v-1a6 6 0 0 0-4-5.6"/></svg><span data-t="likedArtists">Followed artists</span></button>
+    <a class="d-item" href="/guides"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C10 4 6 4 3 5v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14"/></svg><span data-t="guides">Articles &amp; Guides</span></a>
+    <a class="d-item" href="/download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><span data-t="installPage">Install app</span></a>
+    <hr class="d-line">
+    <button id="drawerNew" class="d-new">＋ <span data-t="newPlaylist">New playlist</span></button>
+    <button class="d-liked" data-go="me" data-tab="liked"><i aria-hidden="true">♥</i><span><b data-t="likedMusic">Liked music</b><small>📌 Auto playlist · <span id="drawerLikes">0 songs</span></small></span></button>
+    <div id="drawerLists"></div>
+  </aside>
+</div>
 
 <main>
   <section id="view-music" class="view">
@@ -46,10 +64,19 @@
     </div>
   </section>
 
+  <section id="view-explore" class="view" hidden>
+    <h2 class="greet" data-t="explore">Explore</h2>
+    <h2 class="sec" data-t="moods">Moods and genres</h2>
+    <div id="moods" class="moods"></div>
+    <h2 class="sec" data-t="newSongs">New Releases</h2>
+    <div id="exploreNew" class="cards"></div>
+    <h2 class="sec" data-t="topArtists">Popular Artists</h2>
+    <div id="exploreArtists" class="cards"></div>
+    <h2 class="sec" data-t="trending">Trending Now</h2>
+    <div id="exploreTrend" class="list"></div>
+  </section>
+
   <section id="view-search" class="view" hidden>
-    <form id="searchForm" role="search">
-      <input id="q" type="search" placeholder="Search songs, artists, moods…" autocomplete="off">
-    </form>
     <div class="chips small" id="cats"></div>
     <div id="explore">
       <div class="row-title"><h2>✨ AI Suggestions for you</h2><button class="pill" id="aiRefresh" aria-label="Refresh suggestions">⟳</button></div>
@@ -92,6 +119,7 @@
     </div>
     <div class="chips" id="meTabs">
       <button data-tab="liked" data-t="likedTab">Liked Songs</button>
+      <button data-tab="playlists" data-t="playlists">Playlists</button>
       <button data-tab="history" data-t="historyTab">History</button>
       <button data-tab="artists" data-t="artistsTab">Artists</button>
     </div>
@@ -128,7 +156,7 @@
     <div class="card-group">
       <button class="row" data-install><i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg></i><span class="txt"><b data-t="install">Web app</b><small>Install the web application</small></span><em>›</em></button>
       <button class="row" id="share"><i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg></i><span class="txt"><b data-t="shareApp">Share web app</b><small>Send the app to friends</small></span><em>›</em></button>
-      <button class="row danger" id="deleteAccount"><i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></svg></i><span class="txt"><b data-t="deleteAcc">Delete account</b><small>Gmail sign-in is coming later</small></span><em>›</em></button>
+      <button class="row danger" id="deleteAccount"><i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></svg></i><span class="txt"><b data-t="deleteAcc">Delete account</b><small>Clear data saved in this browser</small></span><em>›</em></button>
     </div>
     <h3 class="group" data-t="gAbout">About us</h3>
     <div class="card-group">
