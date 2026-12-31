@@ -53,6 +53,12 @@ body.download{padding-bottom:40px;text-align:center}
 .cta{display:inline-block;margin:26px 0;padding:16px 34px;border-radius:99px;background:var(--grad);font-weight:800;font-size:1.1rem}
 .download ol{text-align:left;max-width:360px;margin:12px auto;padding-left:22px;line-height:1.9;color:var(--soft)}
 .banner{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:18px;margin-top:18px}
+.legal{margin-top:32px;padding:18px 0 8px;border-top:1px solid var(--line);text-align:center;color:var(--soft);font-size:.8rem;line-height:1.7}
+.legal a{color:var(--soft);text-decoration:underline}
+.legal p{margin-bottom:8px}
+.legal-page{text-align:left}
+.legal-page h2{margin:26px 0 8px}
+.legal-page p{color:var(--soft);line-height:1.7;margin-bottom:10px}
 .greet{font-size:1.4rem;margin-top:10px}
 .greet em{font-style:normal;color:var(--pink)}
 .sec{margin:18px 0 8px}

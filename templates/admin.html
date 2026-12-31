@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>EvaSong Admin</title>
+  <title>FreeSong Admin</title>
   <style>
     body { margin: 0; padding: 24px 16px; background: #101014; color: #f4f4f5; font: 16px system-ui, sans-serif; }
     main { max-width: 420px; margin: 0 auto; }
@@ -16,7 +16,7 @@
 </head>
 <body>
 <main>
-  <h1>EvaSong Admin</h1>
+  <h1>FreeSong Admin</h1>
   {% if error %}<p role="alert">{{ error }}</p>{% endif %}
   {% if logged_in %}
     {% for label, value in numbers or [] %}<div class="card">{{ label }}<b>{{ value }}</b></div>{% endfor %}

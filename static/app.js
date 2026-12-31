@@ -21,8 +21,8 @@ const HI = {
   getApp: "ऐप डाउनलोड करें", other: "अन्य", refresh: "रीफ़्रेश", edit: "बदलें", likes: "पसंद", following: "फ़ॉलोइंग",
   played: "चलाए गए", likedTab: "पसंदीदा गाने", artistsTab: "कलाकार", historyTab: "इतिहास", settings: "सेटिंग्स",
   musicLang: "गानों की भाषा", appLang: "ऐप की भाषा", quality: "ऑडियो क्वालिटी", sleep: "स्लीप टाइमर",
-  share: "EvaSong शेयर करें", install: "वेब ऐप इंस्टॉल करें", telegram: "टेलीग्राम से जुड़ें", clear: "मेरा डेटा मिटाएँ", music: "म्यूज़िक",
-  search: "खोजें", me: "मैं", about: "EvaSong: गाने खोजें और सुनें।",
+  share: "FreeSong शेयर करें", install: "वेब ऐप इंस्टॉल करें", telegram: "टेलीग्राम से जुड़ें", clear: "मेरा डेटा मिटाएँ", music: "म्यूज़िक",
+  search: "खोजें", me: "मैं", about: "FreeSong: गाने खोजें और सुनें।",
 };
 const EN = {};
 document.querySelectorAll("[data-t]").forEach((el) => (EN[el.dataset.t] = el.textContent));
@@ -329,7 +329,9 @@ async function getJson(url, options) {
   return res.json();
 }
 function suggest(refresh = false) {
+  const language = state.lang;
   return getJson("/api/suggest", {
+    signal: AbortSignal.timeout(15000),
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -337,7 +339,12 @@ function suggest(refresh = false) {
       recent: state.history.slice(0, 20).map(label), skipped: state.stats.skipped.slice(0, 20),
       artists: [...new Set([...topArtists(), ...state.follows])].slice(0, 10),
     }),
-  }).then((data) => ({ ...data, songs: data.songs.filter((s) => !state.stats.skipped.includes(label(s))) }));
+  }).then((data) => {
+    if (!data.songs.length) throw new Error("empty");
+    return data;
+  }).catch(() => getJson("/api/trending?language=" + encodeURIComponent(language), { signal: AbortSignal.timeout(20000) })
+    .then((data) => ({ ...data, source: "mix" })))
+    .then((data) => ({ ...data, songs: data.songs.filter((s) => !state.stats.skipped.includes(label(s))) }));
 }
 function renderCards(box, songs, emptyText = "") {
   box.replaceChildren(...songs.map((song, i) => {
@@ -785,7 +792,7 @@ function setSleep(minutes) {
 }
 $("setSleep").onchange = (e) => setSleep(Number(e.target.value));
 $("share").onclick = async () => {
-  const data = { title: "EvaSong", text: "Listen to music on EvaSong 🎧", url: location.origin };
+  const data = { title: "FreeSong", text: "Listen to music on FreeSong 🎧", url: location.origin };
   try {
     if (navigator.share) await navigator.share(data);
     else { await navigator.clipboard.writeText(data.url); toast("Link copied"); }

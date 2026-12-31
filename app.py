@@ -1,4 +1,4 @@
-"""EvaSong web: Flask server for the EvaSong music player website."""
+"""FreeSong web: Flask server for the FreeSong music player website."""
 import html
 import json
 import os
@@ -338,11 +338,15 @@ def fetch_lyrics(song_id):
 def gemini_picks(prompt):
     body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"responseMimeType": "application/json", "temperature": 1.0}}
+    deadline = time.time() + 9  # all models together, so the page isn't left waiting
     for model in GEMINI_MODELS:
+        left = deadline - time.time()
+        if left < 2:
+            break
         try:
             r = requests.post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                headers={"x-goog-api-key": GEMINI_API_KEY}, json=body, timeout=25)
+                headers={"x-goog-api-key": GEMINI_API_KEY}, json=body, timeout=left)
             if not r.ok:
                 app.logger.warning("Gemini %s returned HTTP %s", model, r.status_code)
                 continue
@@ -396,6 +400,9 @@ def string_list(value, limit):
 
 # ---------- routes ----------
 
+def this_year():
+    return time.gmtime(time.time() + 19800).tm_year  # India date
+
 admin_pages(app, allowed)
 
 
@@ -409,7 +416,7 @@ def api_visit():
 
 @app.get("/")
 def home():
-    return render_template("index.html", languages=LANGUAGES, telegram=TELEGRAM_URL)
+    return render_template("index.html", languages=LANGUAGES, telegram=TELEGRAM_URL, year=this_year())
 
 
 @app.get("/sw.js")
@@ -418,6 +425,11 @@ def service_worker():
     response = app.send_static_file("sw.js")
     response.headers["Cache-Control"] = "no-cache"
     return response
+
+
+@app.get("/legal")
+def legal_page():
+    return render_template("legal.html", telegram=TELEGRAM_URL, year=this_year())
 
 
 @app.get("/download")

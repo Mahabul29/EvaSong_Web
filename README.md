@@ -1,6 +1,6 @@
-# EvaSong Web
+# FreeSong Web
 
-The EvaSong music player as a website (Flask).
+The FreeSong music player as a website (Flask).
 
 - Music: language chips (Hindi, English, Add Language) and suggestions based on what you play and skip
 - Lyrics in the player, following the song when timing is available

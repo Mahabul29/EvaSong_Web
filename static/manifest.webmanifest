@@ -1,7 +1,7 @@
 {
- "name": "EvaSong",
- "short_name": "EvaSong",
- "description": "EvaSong music player",
+ "name": "FreeSong",
+ "short_name": "FreeSong",
+ "description": "FreeSong music player",
  "start_url": "/",
  "scope": "/",
  "display": "standalone",

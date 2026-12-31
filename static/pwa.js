@@ -27,7 +27,7 @@ document.querySelectorAll("[data-install]").forEach((button) => {
   box.className = "a2hs";
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", "Add to Home screen");
-  box.innerHTML = '<img src="/static/icon-192.png" alt=""><div><b>Add EvaSong to Home screen</b>' +
+  box.innerHTML = '<img src="/static/icon-192.png" alt=""><div><b>Add FreeSong to Home screen</b>' +
     '<span>Open it like an app</span></div><button class="add">Add</button><button class="x" aria-label="Close">✕</button>';
   const close = () => {
     box.remove();

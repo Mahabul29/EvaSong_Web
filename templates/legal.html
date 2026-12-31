@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0E0C13">
+<title>FreeSong Legal</title>
+<link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="legal-page">
+  <p><a class="pill" href="/">‹ Back to player</a></p>
+
+  <h2 id="disclaimer">Disclaimer</h2>
+  <p>FreeSong is an independent music discovery project. It is not affiliated with or endorsed by JioSaavn, any record label or any artist.</p>
+  <p>FreeSong does not host or upload audio files. Audio, artwork, lyrics and song details come from third-party services, and their availability and accuracy are not guaranteed.</p>
+
+  <h2 id="copyright">Copyright / DMCA</h2>
+  <p>All songs, artwork, lyrics, names and trademarks belong to their respective owners.</p>
+  <p>If you own a work and want it removed from FreeSong, <a href="{{ telegram }}" target="_blank" rel="noopener">contact us on Telegram</a> with your name, the work, the link or song name on FreeSong, proof that you own it or act for the owner, and a way to reach you. We will review the request and remove access where it applies.</p>
+
+  <h2 id="privacy">Privacy Policy</h2>
+  <p>Your likes, history, playlists, follows, profile and settings are saved in your browser. "Clear my data" in Settings removes them from this browser.</p>
+  <p>To count users, we store a random ID for your browser with the first and last visit time and the number of visits. It stays on our server even if you clear your browser data.</p>
+  <p>For song suggestions, names of songs and artists you liked, played, skipped or follow are sent to our server and may be sent to Google's Gemini service.</p>
+  <p>This site shows ads from a third-party ad network (Monetag), which may use cookies or collect device information. Hosting and media providers may also see your IP address.</p>
+
+  <h2 id="terms">Terms of Use</h2>
+  <p>Use FreeSong for personal, non-commercial listening. Do not copy, redistribute or misuse the content or the service. The service is provided as it is and may change or stop at any time.</p>
+
+  <footer class="legal"><p>© {{ year }} FreeSong</p></footer>
+</main>
+</body>
+</html>

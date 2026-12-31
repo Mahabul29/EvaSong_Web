@@ -1,5 +1,5 @@
 [build]
-  command = "echo 'EvaSong Netlify proxy deployment'"
+  command = "echo 'FreeSong Netlify proxy deployment'"
   publish = "netlify"
 
 [[redirects]]

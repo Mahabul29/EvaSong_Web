@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E0C13">
-<title>EvaSong</title>
+<title>FreeSong</title>
 <link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
 <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
@@ -12,9 +12,9 @@
 </head>
 <body data-telegram="{{ telegram }}">
 <header>
-  <a class="brand" href="/download" aria-label="Download the EvaSong app">
+  <a class="brand" href="/download" aria-label="Download the FreeSong app">
     <img src="{{ url_for('static', filename='logo.png') }}" alt="">
-    <span>EvaSong</span>
+    <span>FreeSong</span>
   </a>
   <a class="pill accent" href="/download" data-t="getApp">Download App</a>
 </header>
@@ -36,6 +36,14 @@
       <h2 class="sec" data-t="trending">Trending Now</h2><div id="trendRow" class="cards"></div>
       <img class="banner" src="{{ url_for('static', filename='banner.jpg') }}" alt="">
       <h2 class="sec" data-t="newSongs">New Releases</h2><div id="newList" class="cards"></div>
+      <footer class="legal">
+        <p>
+          <a href="/legal#disclaimer">Disclaimer</a> · <a href="/legal#copyright">Copyright / DMCA</a> ·
+          <a href="/legal#privacy">Privacy Policy</a> · <a href="/legal#terms">Terms of Use</a>
+        </p>
+        <p>© {{ year }} FreeSong</p>
+        <p>FreeSong does not host or upload audio files. Songs, artwork and names belong to their respective owners.</p>
+      </footer>
     </div>
   </section>
 
@@ -109,12 +117,12 @@
         <option value="60">60 min</option><option value="90">90 min</option>
       </select></label>
     <button class="setting" id="likeNotify">Like button in notifications: Off</button>
-    <button class="setting" id="share" data-t="share">Share EvaSong</button>
+    <button class="setting" id="share" data-t="share">Share FreeSong</button>
     <button class="setting" data-install data-t="install">Install web app</button>
     <a class="setting" href="/download" data-t="getApp">Download App</a>
     <a class="setting" href="{{ telegram }}" target="_blank" rel="noopener" data-t="telegram">Join Telegram</a>
     <button class="setting danger" id="clearData" data-t="clear">Clear my data</button>
-    <p class="muted" data-t="about">EvaSong: discover and stream songs.</p>
+    <p class="muted" data-t="about">FreeSong: discover and stream songs.</p>
   </section>
 </main>
 
