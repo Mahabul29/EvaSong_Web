@@ -22,7 +22,7 @@ const HI = {
   played: "चलाए गए", likedTab: "पसंदीदा गाने", artistsTab: "कलाकार", historyTab: "इतिहास", settings: "सेटिंग्स",
   musicLang: "गानों की भाषा", appLang: "ऐप की भाषा", quality: "ऑडियो क्वालिटी", sleep: "स्लीप टाइमर",
   install: "वेब ऐप", telegram: "टेलीग्राम से जुड़ें", theme: "थीम", accent: "एक्सेंट रंग", lyrics: "गाने के बोल", shareApp: "वेब ऐप शेयर करें", shareSite: "वेबसाइट शेयर करें", deleteAcc: "अकाउंट मिटाएँ", aboutRow: "जानकारी", gAppearance: "दिखावट", gTimer: "टाइमर", gMore: "अन्य", gWebsite: "वेबसाइट", gAbout: "हमारे बारे में", home: "होम",
-  explore: "एक्सप्लोर", musicHistory: "म्यूज़िक इतिहास", likedArtists: "पसंदीदा कलाकार", terms: "नियम और शर्तें", installPage: "ऐप इंस्टॉल करें", moods: "मूड और शैली", topArtists: "लोकप्रिय कलाकार",
+  explore: "एक्सप्लोर", guides: "लेख और गाइड", newPlaylist: "नई प्लेलिस्ट", likedMusic: "पसंदीदा संगीत", musicHistory: "सुनने का इतिहास", likedArtists: "फ़ॉलो किए कलाकार", installPage: "ऐप इंस्टॉल करें", moods: "मूड और शैली", topArtists: "लोकप्रिय कलाकार",
   search: "खोजें", library: "लाइब्रेरी", about: "FreeSong: गाने खोजें और सुनें।",
 };
 const EN = {};
@@ -651,6 +651,7 @@ async function search(query) {
     if (id === searchRequest) renderList($("results"), [], "Search failed. Try again.");
   }
 }
+$("q").onfocus = () => { if ($("view-search").hidden) show("search"); };
 $("searchForm").onsubmit = (e) => { e.preventDefault(); search($("q").value.trim()); $("q").blur(); };
 // Search while typing, after a short pause (same 400 ms as the app).
 $("q").oninput = () => {
@@ -672,6 +673,10 @@ function renderMe() {
   $("drawerLikes").textContent = `${state.liked.length} ${state.liked.length === 1 ? "song" : "songs"}`;
   $("sFollow").textContent = state.follows.length;
   $("sPlayed").textContent = state.played;
+  $("drawerLists").replaceChildren(...state.playlists.map((list) => el("button", {
+    className: "d-item", textContent: `${list.name} (${list.songs.length})`,
+    onclick: () => { setDrawer(false); openPlaylist(list); },
+  })));
   renderShelves();
   greet();
   document.querySelectorAll("#meTabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === state.tab));
@@ -770,6 +775,7 @@ function show(view) {
   document.querySelectorAll(".view").forEach((v) => (v.hidden = v.id !== "view-" + view));
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
   history.replaceState(null, "", "#" + view);
+  markDrawer(view);
   scrollTo(0, 0);
   if (view === "music" && newListens >= 3) loadSuggestions(homeRequest, false);
   if (view === "search") loadTrending();
@@ -837,12 +843,21 @@ $("deleteAccount").onclick = () => {
 };
 
 /* ---------- side menu ---------- */
+// Highlights the menu entry for the page on screen.
+function markDrawer(view) {
+  document.querySelectorAll("#drawer [data-go]").forEach((b) => b.classList.toggle("on",
+    b.dataset.go === view && (view !== "me" || b.dataset.tab === state.tab)));
+}
 function setDrawer(open) {
   $("drawer").hidden = !open;
   $("menuButton").setAttribute("aria-expanded", String(open));
   document.body.style.overflow = open ? "hidden" : "";
 }
-$("menuButton").onclick = () => setDrawer(true);
+$("menuButton").onclick = () => {
+  markDrawer(document.querySelector(".view:not([hidden])").id.slice(5));
+  setDrawer(true);
+};
+$("drawerNew").onclick = () => newPlaylist();
 $("drawerClose").onclick = () => setDrawer(false);
 $("drawer").onclick = (e) => { if (e.target === $("drawer")) setDrawer(false); };
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") setDrawer(false); });

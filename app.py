@@ -455,6 +455,11 @@ def legal_page():
     return render_template("legal.html", telegram=TELEGRAM_URL, year=this_year())
 
 
+@app.get("/guides")
+def guides_page():
+    return render_template("guides.html")
+
+
 @app.get("/download")
 def download_page():
     return render_template("download.html")
