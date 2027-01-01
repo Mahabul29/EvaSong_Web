@@ -191,3 +191,38 @@ header input[type=search]{margin:0;padding:11px 14px 11px 44px}
 .moods button{height:70px;border-radius:14px;padding:12px;text-align:left;font-weight:700;color:#fff}
 .gbox{display:flex;justify-content:center;min-height:44px;padding:8px 0;color-scheme:light}
 #toast{z-index:8}
+
+/* Laptop and PC: sidebar, wide grids and a full-width player bar. Phones are not affected. */
+@media(min-width:960px){
+  body:has(>nav){padding:0 0 120px 230px}
+  body:has(>nav)>header,body:has(>nav)>main{max-width:1280px;padding-left:32px;padding-right:32px}
+  body:has(>nav)>header{padding-top:18px}
+  header form{flex:0 1 560px;margin-right:auto}
+
+  nav{top:0;right:auto;width:230px;display:flex;flex-direction:column;gap:4px;padding:22px 14px;border-top:0;border-right:1px solid var(--line)}
+  nav::before{content:"FreeSong";font-size:1.5rem;font-weight:800;padding:0 14px 20px}
+  nav button{flex-direction:row;gap:14px;padding:12px 14px;border-radius:12px;font-size:.95rem}
+  nav button:hover,nav button.on{background:var(--raised)}
+
+  main .chips{flex-wrap:wrap;overflow:visible}
+  main .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:20px 16px;overflow:visible}
+  main .cards .card{width:auto;min-width:0;border-radius:12px;transition:transform .15s}
+  main .cards .card:hover{transform:translateY(-4px)}
+  main .cards .card img{width:100%;height:auto;aspect-ratio:1;object-fit:cover}
+  main .cards .artist{width:auto;min-width:0}
+  main .cards .artist i{width:110px;height:110px}
+  main .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));column-gap:16px;align-content:start}
+  main .list>.empty{grid-column:1/-1}
+  .moods{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+  .stats{max-width:560px}
+  #view-settings{max-width:760px}
+
+  .mini{left:230px;right:0;bottom:0;max-width:none;border-radius:0;padding:14px 32px;border-top:1px solid var(--line)}
+  .mini img{width:56px;height:56px}
+  .a2hs,.mini:not([hidden])~.a2hs{left:auto;right:24px;width:380px;bottom:100px}
+  #toast{bottom:110px}
+
+  .player>.art{width:min(440px,45vh)}
+  .sheet{align-items:center}
+  .panel{border-radius:24px;padding-top:4px}
+}
