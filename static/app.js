@@ -17,6 +17,7 @@ const state = {
 };
 
 const HI = {
+  radio: "हाल में सुने गानों पर आधारित रेडियो", quick: "आपके लिए झटपट पसंद", bolly: "नए बॉलीवुड गाने", holly: "नए हॉलीवुड गाने",
   addLang: "+ भाषा जोड़ें", playlists: "प्लेलिस्ट", forYou: "आपके लिए कलाकार", recent: "हाल में चलाए गए", favorites: "आपके पसंदीदा", trending: "ट्रेंडिंग", newSongs: "नए गाने",
   getApp: "ऐप डाउनलोड करें", other: "अन्य", refresh: "रीफ़्रेश", edit: "बदलें", likes: "पसंद", following: "फ़ॉलोइंग",
   played: "चलाए गए", likedTab: "पसंदीदा गाने", artistsTab: "कलाकार", historyTab: "इतिहास", settings: "सेटिंग्स",
@@ -375,7 +376,33 @@ function artistCircle(name) {
   });
   return el("button", { className: "artist", onclick: () => openArtist(name) }, face, el("span", { textContent: name }));
 }
+/* A radio station starts with one song and continues with songs related to it. */
+async function playRadio(song) {
+  playFrom([song], 0);
+  relatedFor = song.id; // its related songs are added here, not a second time at 80%
+  const query = new URLSearchParams({ artist: song.artist, album: song.album || "", language: state.lang });
+  try {
+    const data = await getJson(`/api/related/${encodeURIComponent(song.id)}?${query}`);
+    if (current()?.id === song.id) state.queue.splice(state.index + 1, 0, ...freshOnly(data.songs));
+  } catch (_) {}
+}
+function renderRadio() {
+  const seeds = [...new Map(state.history.map((s) => [firstArtist(s), s])).values()].slice(0, 10);
+  $("radioRow").replaceChildren(...seeds.map((song) => el("button", { className: "card song", onclick: () => playRadio(song) },
+    el("img", { src: song.image, alt: "", loading: "lazy" }),
+    el("b", { textContent: firstArtist(song) + " Radio" }), el("span", { textContent: "From " + song.title }))));
+  $("radioBox").hidden = !seeds.length;
+}
+/* Quick picks: liked and earlier played songs first, filled up with trending ones. */
+let trendingPicks = [];
+function renderQuick() {
+  const picks = unique([...state.liked, ...state.history.slice(3), ...trendingPicks]).slice(0, 6);
+  if (picks.length) renderList($("quickList"), picks, "");
+  $("quickBox").hidden = !picks.length;
+}
 function renderShelves() {
+  renderRadio();
+  renderQuick();
   const artists = [...new Set([...state.follows, ...state.history.map(firstArtist), ...state.liked.map(firstArtist)])].slice(0, 10);
   $("artistRow").replaceChildren(...artists.map(artistCircle));
   renderCards($("recentRow"), state.history.slice(0, 15));
@@ -386,11 +413,20 @@ function renderShelves() {
 }
 let homeRequest = 0;
 async function loadShelves(id) {
+  // Hindi and English new songs have their own shelves, so "New Releases" is only for other languages.
+  const other = !["Hindi", "English"].includes(state.lang);
+  $("newBox").hidden = !other;
+  trendingPicks = [];
   for (const [box, url] of [["trendRow", "/api/search?q=" + encodeURIComponent(`Top ${state.lang} songs`)],
-    ["newList", "/api/new?language=" + encodeURIComponent(state.lang)]]) {
+    ["bollyRow", "/api/new?language=Hindi"], ["hollyRow", "/api/new?language=English"],
+    ...(other ? [["newList", "/api/new?language=" + encodeURIComponent(state.lang)]] : [])]) {
     renderCards($(box), [], "Loading…");
     getJson(url)
-      .then((data) => { if (id === homeRequest) renderCards($(box), data.songs.slice(0, 12), "No songs found."); })
+      .then((data) => {
+        if (id !== homeRequest) return;
+        renderCards($(box), data.songs.slice(0, 12), "No songs found.");
+        if (box === "trendRow") { trendingPicks = data.songs.slice(0, 12); renderQuick(); }
+      })
       .catch(() => { if (id === homeRequest) renderCards($(box), [], "Couldn't load songs."); });
   }
 }
