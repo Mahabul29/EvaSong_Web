@@ -444,6 +444,12 @@ def api_login():
                    picture=info.get("picture", ""))
 
 
+@app.get("/googlef8847726e314412a.html")
+def google_verification():
+    # Google Search Console looks for this file at the root of the site.
+    return app.send_static_file("googlef8847726e314412a.html")
+
+
 @app.get("/sw.js")
 def service_worker():
     # Served from the root so it can control the whole site.
