@@ -211,6 +211,8 @@
     <button id="sharePlayer"><i>➦</i>Share</button>
     <button id="sleepButton"><i>☾</i><span id="sleepLabel">Sleep</span></button>
   </div>
+  <!-- Player banner ad: paste the ad network banner code inside this box -->
+  <div class="player-ad" id="playerAd"></div>
 </div>
 
 <div id="sheet" class="sheet" hidden>
@@ -233,6 +235,5 @@
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 <script src="{{ url_for('static', filename='pwa.js') }}"></script>
 
-<script>(function(s){s.dataset.zone='12335692',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
 </body>
 </html>

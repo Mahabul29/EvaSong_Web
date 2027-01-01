@@ -226,3 +226,6 @@ header input[type=search]{margin:0;padding:11px 14px 11px 44px}
   .sheet{align-items:center}
   .panel{border-radius:24px;padding-top:4px}
 }
+
+.player>.player-ad{margin-top:auto;padding-top:16px;display:flex;justify-content:center}
+.player>.player-ad:empty{display:none}
