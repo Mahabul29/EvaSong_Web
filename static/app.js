@@ -11,7 +11,7 @@ function save(key, value) {
 
 const state = {
   liked: load("liked", []), history: load("history", []), follows: load("follows", []),
-  played: load("played", 0), lang: load("lang", "Hindi"), ui: load("ui", "en"),
+  played: load("played", 0), lang: load("lang", "All"), ui: load("ui", "en"),
   quality: load("quality", 320), showLyrics: load("showLyrics", true), theme: load("theme", "dark"), accent: load("accent", "pink"), playlists: load("playlists", []), langs: load("langs", ["Hindi", "English"]), stats: load("stats", { artists: {}, skipped: [] }), shuffle: false, repeat: 0, profile: load("profile", { name: "Listener", user: "" }),
   queue: [], index: -1, mix: [], tab: "liked", fails: 0,
 };
@@ -137,7 +137,7 @@ function freshOnly(songs) {
   return unheard.length ? unheard : unique(wanted, state.queue);
 }
 function topUp() {
-  topUpJob ||= getJson("/api/upnext?language=" + encodeURIComponent(state.lang))
+  topUpJob ||= songsFor((l) => "/api/upnext?language=" + encodeURIComponent(l))
     .then((data) => {
       if (!state.queue.length) return 0; // the player was closed meanwhile
       const more = freshOnly(data.songs);
@@ -147,11 +147,12 @@ function topUp() {
     .finally(() => (topUpJob = null));
   return topUpJob;
 }
+const languageOf = (song) => (state.lang !== "All" ? state.lang : song.language === "english" ? "English" : "Hindi");
 async function addRelated() {
   const song = current();
   if (!relatedOn || !song || relatedFor === song.id || !audio.duration || audio.currentTime < audio.duration * 0.8) return;
   relatedFor = song.id;
-  const query = new URLSearchParams({ artist: song.artist, album: song.album || "", language: state.lang });
+  const query = new URLSearchParams({ artist: song.artist, album: song.album || "", language: languageOf(song) });
   try {
     const data = await getJson(`/api/related/${encodeURIComponent(song.id)}?${query}`);
     if (current()?.id === song.id) state.queue.splice(state.index + 1, 0, ...freshOnly(data.songs).slice(0, 6));
@@ -331,14 +332,27 @@ async function getJson(url, options) {
   if (!res.ok) throw new Error(res.status);
   return res.json();
 }
-function suggest(refresh = false) {
-  const language = state.lang;
+/* "All" means Hindi and English together, taking one song from each in turn. */
+const mixLangs = () => (state.lang === "All" ? ["Hindi", "English"] : [state.lang]);
+async function combined(jobs) {
+  const results = await Promise.allSettled(jobs);
+  const done = results.filter((r) => r.status === "fulfilled").map((r) => r.value);
+  if (!done.length) throw results[0].reason;
+  const songs = [];
+  for (let i = 0; done.some((d) => i < d.songs.length); i++) {
+    for (const d of done) if (d.songs[i]) songs.push(d.songs[i]);
+  }
+  return { ...done[0], songs: [...new Map(songs.map((s) => [s.id, s])).values()] };
+}
+const songsFor = (url, langs = mixLangs()) => combined(langs.map((l) => getJson(url(l))));
+const suggest = (refresh = false) => combined(mixLangs().map((l) => suggestFor(l, refresh)));
+function suggestFor(language, refresh) {
   return getJson("/api/suggest", {
     signal: AbortSignal.timeout(15000),
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      language: state.lang, refresh, liked: state.liked.slice(0, 20).map(label),
+      language, refresh, liked: state.liked.slice(0, 20).map(label),
       recent: state.history.slice(0, 20).map(label), skipped: state.stats.skipped.slice(0, 20),
       artists: [...new Set([...topArtists(), ...state.follows])].slice(0, 10),
     }),
@@ -380,7 +394,7 @@ function artistCircle(name) {
 async function playRadio(song) {
   playFrom([song], 0);
   relatedFor = song.id; // its related songs are added here, not a second time at 80%
-  const query = new URLSearchParams({ artist: song.artist, album: song.album || "", language: state.lang });
+  const query = new URLSearchParams({ artist: song.artist, album: song.album || "", language: languageOf(song) });
   try {
     const data = await getJson(`/api/related/${encodeURIComponent(song.id)}?${query}`);
     if (current()?.id === song.id) state.queue.splice(state.index + 1, 0, ...freshOnly(data.songs));
@@ -414,14 +428,14 @@ function renderShelves() {
 let homeRequest = 0;
 async function loadShelves(id) {
   // Hindi and English new songs have their own shelves, so "New Releases" is only for other languages.
-  const other = !["Hindi", "English"].includes(state.lang);
+  const other = !["All", "Hindi", "English"].includes(state.lang);
   $("newBox").hidden = !other;
   trendingPicks = [];
-  for (const [box, url] of [["trendRow", "/api/search?q=" + encodeURIComponent(`Top ${state.lang} songs`)],
-    ["bollyRow", "/api/new?language=Hindi"], ["hollyRow", "/api/new?language=English"],
-    ...(other ? [["newList", "/api/new?language=" + encodeURIComponent(state.lang)]] : [])]) {
+  for (const [box, url, langs] of [["trendRow", (l) => "/api/search?q=" + encodeURIComponent(`Top ${l} songs`)],
+    ["bollyRow", () => "/api/new?language=Hindi", ["Hindi"]], ["hollyRow", () => "/api/new?language=English", ["English"]],
+    ...(other ? [["newList", (l) => "/api/new?language=" + encodeURIComponent(l)]] : [])]) {
     renderCards($(box), [], "Loading…");
-    getJson(url)
+    songsFor(url, langs)
       .then((data) => {
         if (id !== homeRequest) return;
         renderCards($(box), data.songs.slice(0, 12), "No songs found.");
@@ -438,7 +452,7 @@ async function loadSuggestions(id, refresh) {
     const data = await suggest(refresh);
     if (id !== homeRequest) return; // the language changed meanwhile
     state.mix = data.songs;
-    $("mixTitle").textContent = data.source === "mix" ? `${state.lang} mix` : "Suggested for You";
+    $("mixTitle").textContent = data.source === "mix" ? (state.lang === "All" ? "Hindi + English mix" : `${state.lang} mix`) : "Suggested for You";
     renderCards($("mix"), state.mix, "No songs found. Tap Refresh to try again.");
     renderAi();
   } catch (_) {
@@ -523,16 +537,16 @@ function setLanguage(lang) {
   loadHome();
 }
 function markLanguage() {
-  if (!state.langs.includes(state.lang)) state.langs.push(state.lang);
+  if (state.lang !== "All" && !state.langs.includes(state.lang)) state.langs.push(state.lang);
   save("langs", state.langs);
   $("chips").replaceChildren(
-    ...state.langs.map((l) => el("button", { textContent: l, className: l === state.lang ? "on" : "", onclick: () => setLanguage(l) })),
+    ...["All", ...state.langs].map((l) => el("button", { textContent: l, className: l === state.lang ? "on" : "", onclick: () => setLanguage(l) })),
     el("button", { textContent: state.ui === "hi" ? HI.addLang : "+ Add Language", onclick: showAddLanguage }));
   $("setLang").value = state.lang;
 }
 function showAddLanguage() {
   openSheet("Add Language");
-  const all = [...$("setLang").options].map((o) => o.value);
+  const all = [...$("setLang").options].map((o) => o.value).filter((l) => l !== "All");
   const rows = all.filter((l) => !state.langs.includes(l)).map((l) => el("button", {
     className: "setting", textContent: "＋ " + l,
     onclick: () => { $("sheet").hidden = true; setLanguage(l); },
@@ -637,7 +651,7 @@ async function loadTrending() {
   trendLang = lang;
   renderList($("trendList"), [], "Loading…");
   try {
-    const data = await getJson("/api/trending?language=" + encodeURIComponent(lang));
+    const data = await songsFor((l) => "/api/trending?language=" + encodeURIComponent(l));
     if (trendLang !== lang) return;
     if (!data.songs.length) trendLang = null; // try again next time
     renderList($("trendList"), data.songs, "No trending songs right now.");
@@ -702,13 +716,12 @@ $("aiRefresh").onclick = () => loadSuggestions(++homeRequest, true);
 
 /* ---------- me ---------- */
 function renderMe() {
-  $("pName").textContent = state.profile.name;
-  $("pUser").textContent = state.profile.user ? "@" + state.profile.user : "";
-  $("avatar").textContent = state.profile.name.charAt(0).toUpperCase();
-  $("sLikes").textContent = state.liked.length;
+  $("nLiked").textContent = state.liked.length;
+  $("nLists").textContent = state.playlists.length;
+  $("nHistory").textContent = state.history.length;
+  $("nArtists").textContent = state.follows.length;
+  $("meActions").hidden = !libSongs().length;
   $("drawerLikes").textContent = `${state.liked.length} ${state.liked.length === 1 ? "song" : "songs"}`;
-  $("sFollow").textContent = state.follows.length;
-  $("sPlayed").textContent = state.played;
   $("drawerLists").replaceChildren(...state.playlists.map((list) => el("button", {
     className: "d-item", textContent: `${list.name} (${list.songs.length})`,
     onclick: () => { setDrawer(false); openPlaylist(list); },
@@ -736,16 +749,11 @@ function renderMe() {
   }
 }
 document.querySelectorAll("#meTabs button").forEach((b) => (b.onclick = () => { state.tab = b.dataset.tab; renderMe(); }));
-$("editProfile").onclick = () => {
-  const name = prompt("Your display name", state.profile.name);
-  if (name === null) return;
-  const user = prompt("Username (letters, numbers, _ and .)", state.profile.user);
-  state.profile = {
-    name: name.trim().slice(0, 30) || "Listener",
-    user: (user ?? state.profile.user).replace(/[^a-z0-9_.]/gi, "").slice(0, 20),
-  };
-  save("profile", state.profile);
-  renderMe();
+const libSongs = () => (state.tab === "liked" ? state.liked : state.tab === "history" ? state.history : []);
+$("mePlay").onclick = () => { const songs = [...libSongs()]; if (songs.length) playFrom(songs, 0, false); };
+$("meShuffle").onclick = () => {
+  const songs = [...libSongs()].sort(() => Math.random() - 0.5);
+  if (songs.length) playFrom(songs, 0, false);
 };
 
 /* ---------- player buttons ---------- */
@@ -908,7 +916,7 @@ document.querySelectorAll("#drawer [data-go]").forEach((b) => (b.onclick = () =>
   ["Devotional", "#a66300"], ["Retro", "#5d4037"], ["Punjabi", "#2e7d32"]].forEach(([mood, color]) => {
   const tile = el("button", { textContent: mood, onclick: () => {
     show("search");
-    search(mood === "Punjabi" ? "Punjabi songs" : `${state.lang} ${mood} songs`);
+    search(mood === "Punjabi" ? "Punjabi songs" : state.lang === "All" ? `${mood} songs` : `${state.lang} ${mood} songs`);
   } });
   tile.style.background = color;
   $("moods").append(tile);
@@ -918,15 +926,14 @@ async function loadExplore() {
   const lang = state.lang;
   if (exploreLang === lang) return;
   exploreLang = lang;
-  const q = encodeURIComponent(lang);
   renderCards($("exploreNew"), [], "Loading…");
   renderList($("exploreTrend"), [], "Loading…");
   $("exploreArtists").replaceChildren();
   const retry = () => { if (exploreLang === lang) exploreLang = null; };
-  getJson("/api/new?language=" + q)
+  songsFor((l) => "/api/new?language=" + encodeURIComponent(l))
     .then((d) => { if (lang === state.lang) renderCards($("exploreNew"), d.songs, "No new songs right now."); })
     .catch(() => { retry(); renderCards($("exploreNew"), [], "Couldn't load songs."); });
-  getJson("/api/trending?language=" + q)
+  songsFor((l) => "/api/trending?language=" + encodeURIComponent(l))
     .then((d) => {
       if (lang !== state.lang) return;
       renderList($("exploreTrend"), d.songs.slice(0, 15), "No trending songs right now.");

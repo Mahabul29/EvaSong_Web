@@ -229,3 +229,16 @@ header input[type=search]{margin:0;padding:11px 14px 11px 44px}
 
 .player>.player-ad{margin-top:auto;padding-top:16px;display:flex;justify-content:center}
 .player>.player-ad:empty{display:none}
+
+/* Library */
+.lib-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.lib-tiles button{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);text-align:left;min-width:0}
+.lib-tiles button.on{border-color:var(--pink);background:var(--raised)}
+.lib-tiles i{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:12px;background:var(--grad);color:#fff;font-style:normal;font-size:1.25rem}
+.lib-tiles span{min-width:0}
+.lib-tiles b,.lib-tiles small{display:block}
+.lib-tiles b{font-size:.92rem}
+.lib-tiles small{color:var(--soft)}
+.lib-actions{display:flex;gap:10px;margin-bottom:10px}
+.lib-actions .pill{padding:11px 20px}
+@media(min-width:960px){.lib-tiles{grid-template-columns:repeat(4,1fr)}}
