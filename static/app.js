@@ -980,6 +980,33 @@ function signOut() {
   window.google?.accounts.id.disableAutoSelect();
   location.reload();
 }
+function openLibrary(tab) {
+  $("sheet").hidden = true;
+  $("player").hidden = true;
+  state.tab = tab;
+  renderMe();
+  show("me");
+}
+function editUsername() {
+  const answer = prompt("Username (3-20 letters, numbers, _ or .)", state.profile.user);
+  if (answer === null) return;
+  const name = answer.trim().replace(/^@/, "").toLowerCase();
+  if (!/^[a-z0-9_.]{3,20}$/.test(name)) return toast("Use 3-20 letters, numbers, _ or .");
+  state.profile.user = name;
+  save("profile", state.profile);
+  $("account").onclick();
+}
+function accountDetails() {
+  const stat = (number, text, tab) => el("button", { onclick: () => openLibrary(tab) },
+    el("b", { textContent: number }), el("span", { textContent: text }));
+  const row = (text, value, onclick) => el("button", { className: "setting", onclick },
+    el("span", { textContent: text }), el("em", { textContent: value + " ›" }));
+  return el("div", { className: "auth-details" },
+    el("div", { className: "auth-stats" }, stat(state.liked.length, "Liked", "liked"),
+      stat(state.follows.length, "Following", "artists"), stat(state.played, "Played", "history")),
+    row("Username", state.profile.user ? "@" + state.profile.user.replace(/^@/, "") : "Add", editUsername),
+    row("♥ Liked songs", state.liked.length, () => openLibrary("liked")));
+}
 const logo = () => el("img", { className: "auth-logo", src: "/static/logo.png", alt: "" });
 $("account").onclick = async () => {
   openSheet(user ? "Your account" : "");
@@ -991,7 +1018,10 @@ $("account").onclick = async () => {
     view.append(
       user.picture ? el("img", { className: "auth-photo", src: user.picture, alt: "", referrerPolicy: "no-referrer", onerror: (e) => e.target.replaceWith(initial) }) : initial,
       el("h3", { textContent: user.name }), el("p", { className: "muted", textContent: user.email }),
-      el("button", { className: "auth-out", textContent: "Sign out", onclick: signOut }));
+      accountDetails(),
+      el("button", { className: "auth-out", textContent: "Sign out", onclick: signOut }),
+      el("button", { className: "auth-delete", textContent: "Delete account", onclick: () => $("deleteAccount").onclick() }),
+      el("p", { className: "auth-legal", textContent: "Likes and username are saved in this browser only." }));
     return;
   }
   const box = el("div", { className: "gbox" });

@@ -256,3 +256,9 @@ header input[type=search]{margin:0;padding:11px 14px 11px 44px}
 .auth-out{width:100%;max-width:320px;margin-top:10px;padding:13px;border-radius:999px;border:1px solid var(--line);background:var(--raised);font-weight:600}
 .auth-legal{color:var(--soft);font-size:.75rem;line-height:1.6;margin-top:6px}
 .auth-legal a{color:inherit;text-decoration:underline}
+.auth-details{width:100%;max-width:320px;margin-top:8px}
+.auth-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.auth-stats button{padding:12px 4px;border-radius:16px;background:var(--raised)}
+.auth-stats b{display:block;font-size:1.3rem}
+.auth-stats span,.auth-details em{color:var(--soft);font-size:.8rem;font-style:normal}
+.auth-delete{color:#ff5d6c;padding:10px;font-weight:600}
