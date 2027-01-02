@@ -27,7 +27,7 @@ Without a key the site still works and shows a language mix instead of AI picks.
 | `APK_URL` | Optional new APK download link |
 | `TELEGRAM_URL` | Optional Telegram link |
 | `GOOGLE_CLIENT_ID` | Gmail sign-in (OAuth Web client ID) |
-| `MONGODB_URL` | MongoDB connection string for the user count |
+| `MONGODB_URL` | MongoDB connection string for the user count and library sync |
 | `ADMIN_PASSWORD` | Password for `/admin` |
 | `SECRET_KEY` | Optional: keeps the admin logged in across restarts |
 
