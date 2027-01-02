@@ -333,7 +333,7 @@ async function getJson(url, options) {
   return res.json();
 }
 /* "All" means Hindi and English together, taking one song from each in turn. */
-const mixLangs = () => (state.lang === "All" ? ["Hindi", "English"] : [state.lang]);
+const mixLangs = () => (state.lang === "All" ? state.langs.slice(0, 4) : [state.lang]);
 async function combined(jobs) {
   const results = await Promise.allSettled(jobs);
   const done = results.filter((r) => r.status === "fulfilled").map((r) => r.value);
@@ -452,7 +452,7 @@ async function loadSuggestions(id, refresh) {
     const data = await suggest(refresh);
     if (id !== homeRequest) return; // the language changed meanwhile
     state.mix = data.songs;
-    $("mixTitle").textContent = data.source === "mix" ? (state.lang === "All" ? "Hindi + English mix" : `${state.lang} mix`) : "Suggested for You";
+    $("mixTitle").textContent = data.source === "mix" ? (state.lang === "All" ? mixLangs().join(" + ") + " mix" : `${state.lang} mix`) : "Suggested for You";
     renderCards($("mix"), state.mix, "No songs found. Tap Refresh to try again.");
     renderAi();
   } catch (_) {

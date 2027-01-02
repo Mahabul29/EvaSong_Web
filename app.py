@@ -434,7 +434,7 @@ def api_visit():
 @app.get("/")
 def home():
     return render_template("index.html", languages=LANGUAGES, telegram=TELEGRAM_URL, year=this_year(),
-                           google_client_id=GOOGLE_CLIENT_ID)
+                           google_client_id=GOOGLE_CLIENT_ID, artist_seeds=ARTIST_SEEDS)
 
 
 @app.post("/api/login")

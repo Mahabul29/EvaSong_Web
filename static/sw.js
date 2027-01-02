@@ -1,7 +1,7 @@
 // Network first, so a new deploy shows at once. The cache only covers going offline.
 // Songs and API calls are never cached.
-const CACHE = "freesong-v31";
-const SHELL = ["/", "/download", "/static/style.css", "/static/app.js", "/static/pwa.js", "/static/icon-192.png", "/static/logo.png"];
+const CACHE = "freesong-v32";
+const SHELL = ["/", "/download", "/static/style.css", "/static/app.js", "/static/setup.js", "/static/pwa.js", "/static/icon-192.png", "/static/logo.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
