@@ -54,6 +54,9 @@ body.download{padding-bottom:40px;text-align:center}
 .download h1{margin-bottom:8px}
 .cta{display:inline-block;margin:26px 0;padding:16px 34px;border-radius:99px;background:var(--grad);font-weight:800;font-size:1.1rem}
 .download ol{text-align:left;max-width:360px;margin:12px auto;padding-left:22px;line-height:1.9;color:var(--soft)}
+.about{margin-top:32px;text-align:center;color:var(--soft);line-height:1.7}
+.about h2{color:var(--text);font-size:1.05rem;margin-bottom:8px}
+.about p{font-size:.85rem}
 .legal{margin-top:32px;padding:18px 0 8px;border-top:1px solid var(--line);text-align:center;color:var(--soft);font-size:.8rem;line-height:1.7}
 .legal a{color:var(--soft);text-decoration:underline}
 .legal p{margin-bottom:8px}

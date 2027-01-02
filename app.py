@@ -450,6 +450,11 @@ def google_verification():
     return app.send_static_file("googlef8847726e314412a.html")
 
 
+@app.get("/favicon.ico")
+def favicon():
+    return app.send_static_file("logo.png")
+
+
 @app.get("/sw.js")
 def service_worker():
     # Served from the root so it can control the whole site.

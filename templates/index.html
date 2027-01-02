@@ -5,13 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E0C13">
 <title>FreeSong.site - Free Music Online</title>
-<meta name="description" content="FreeSong.site par Hindi aur English gaane online suno.">
+<meta name="description" content="FreeSong par Hindi aur English gaane free mein online suno. Lyrics, playlists, artists aur naye Bollywood aur Hollywood releases.">
+<meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="https://freesong.site/">
 <meta property="og:site_name" content="FreeSong.site">
 <meta property="og:title" content="FreeSong.site">
 <meta property="og:url" content="https://freesong.site/">
+<meta property="og:type" content="website">
+<meta property="og:description" content="FreeSong par Hindi aur English gaane free mein online suno. Lyrics, playlists, artists aur naye Bollywood aur Hollywood releases.">
+<meta property="og:image" content="https://freesong.site/static/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FreeSong - Free Music Online">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FreeSong.site - Free Music Online">
+<meta name="twitter:description" content="FreeSong par Hindi aur English gaane free mein online suno. Lyrics, playlists, artists aur naye Bollywood aur Hollywood releases.">
+<meta name="twitter:image" content="https://freesong.site/static/og-image.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebSite","name":"FreeSong.site","alternateName":"FreeSong","url":"https://freesong.site/"}
+{"@context":"https://schema.org","@type":"WebSite","name":"FreeSong.site","alternateName":"FreeSong","url":"https://freesong.site/","description":"FreeSong par Hindi aur English gaane free mein online suno. Lyrics, playlists, artists aur naye Bollywood aur Hollywood releases.","image":"https://freesong.site/static/og-image.png"}
 </script>
 <link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
 <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
@@ -65,13 +76,19 @@
       <div id="favBox"><h2 class="sec" data-t="favorites">Your Favorites</h2><div id="favRow" class="cards"></div></div>
       <h2 class="sec" data-t="trending">Trending Now</h2><div id="trendRow" class="cards"></div>
       <div id="newBox"><h2 class="sec" data-t="newSongs">New Releases</h2><div id="newList" class="cards"></div></div>
+      <section class="about">
+        <h2>FreeSong - Free Music Online</h2>
+        <p>FreeSong par Hindi aur English gaane free mein online suno. Lyrics, playlists, artists aur naye Bollywood aur Hollywood releases.</p>
+      </section>
       <footer class="legal">
+        <div data-nosnippet>
         <p>
           <a href="/legal#disclaimer">Disclaimer</a> · <a href="/legal#copyright">Copyright / DMCA</a> ·
           <a href="/legal#privacy">Privacy Policy</a> · <a href="/legal#terms">Terms of Use</a>
         </p>
         <p>© {{ year }} FreeSong</p>
         <p>FreeSong does not host or upload audio files. Songs, artwork and names belong to their respective owners.</p>
+        </div>
       </footer>
     </div>
   </section>
