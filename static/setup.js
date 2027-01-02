@@ -1,5 +1,5 @@
 "use strict";
-/* First visit: pick languages and artists. Uses the globals from app.js. */
+/* First visit: a small card in place of the greeting, to pick languages and artists. Uses the globals from app.js. */
 (() => {
   const returning = ["setup", "lang", "history", "liked", "follows"].some((k) => load(k, null) !== null);
   if (returning) return;
@@ -8,8 +8,18 @@
   const picked = { languages: new Set(), artists: new Set() };
   const box = el("div", { className: "setup", role: "dialog", ariaModal: "true", ariaLabel: "Set up FreeSong" });
   box.setAttribute("data-nosnippet", "");
-  document.body.append(box);
-  document.body.style.overflow = "hidden";
+  const greeting = [document.querySelector("#view-music .greet"), $("greetSub")];
+  const card = el("div", { className: "setup-card" },
+    el("div", {}, el("b", { textContent: "Set up your music" }), el("span", { textContent: "Pick languages and artists" })),
+    el("button", { className: "setup-go", textContent: "Set up", onclick: () => {
+      document.body.append(box);
+      document.body.style.overflow = "hidden";
+      chooseLanguages();
+    } }),
+    el("button", { className: "setup-close", textContent: "✕", ariaLabel: "Dismiss", onclick: () => finish(false) }));
+  card.setAttribute("data-nosnippet", "");
+  greeting[0].before(card);
+  greeting.forEach((node) => (node.hidden = true));
 
   function finish(keep) {
     if (keep) {
@@ -27,6 +37,13 @@
     save("setup", true);
     document.body.style.overflow = "";
     box.remove();
+    card.remove();
+    greeting.forEach((node) => (node.hidden = false));
+  }
+  // Closing keeps the card, so the setup can be done later.
+  function close() {
+    document.body.style.overflow = "";
+    box.remove();
   }
   function screen(step, title, hint, content, set, nextText, next) {
     const button = el("button", { className: "setup-next", textContent: nextText, onclick: next });
@@ -42,7 +59,7 @@
     update();
     box.replaceChildren(el("div", { className: "setup-in" },
       el("div", { className: "setup-top" }, el("span", { textContent: `Step ${step} of 2` }),
-        el("button", { textContent: "Skip", onclick: () => finish(false) })),
+        el("button", { textContent: "Close", onclick: close })),
       el("h2", { textContent: title }), el("p", { className: "muted", textContent: hint }), content), button);
     box.scrollTop = 0;
   }
@@ -73,5 +90,4 @@
       grid, picked.artists, "Start listening", () => finish(true));
     box.querySelector(".setup-top").prepend(el("button", { textContent: "← Back", onclick: chooseLanguages }));
   }
-  chooseLanguages();
 })();

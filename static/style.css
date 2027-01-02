@@ -280,3 +280,9 @@ header input[type=search]{margin:0;padding:11px 14px 11px 44px}
 .setup-artists span{font-size:.8rem}
 .setup-next{position:sticky;bottom:16px;width:calc(100% - 36px);max-width:484px;margin:0 auto 16px;padding:15px;border-radius:999px;background:var(--grad);color:#fff;font-weight:700;flex:none}
 .setup-next:disabled{opacity:.45}
+.setup-card{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:12px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.setup-card div{flex:1;min-width:0}
+.setup-card b{display:block}
+.setup-card span{color:var(--soft);font-size:.8rem}
+.setup-go{flex:none;padding:9px 16px;border-radius:999px;background:var(--grad);color:#fff;font-weight:700}
+.setup-close{color:var(--soft);padding:6px}
