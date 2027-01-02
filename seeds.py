@@ -1,6 +1,6 @@
 """Copied from the Android app (util/AppConstants.kt)."""
 
-TEMPLATES = ["%s songs", "%s hits", "%s love songs", "%s romantic songs", "%s party songs", "%s sad songs", "new %s songs", "%s top 50", "%s dance songs", "%s lofi", "%s pop", "%s old classics", "latest %s", "best of %s", "%s chill songs"]
+TEMPLATES = ["%s songs", "%s hits", "%s love songs", "%s romantic songs", "%s party songs", "%s sad songs", "new %s songs", "%s top 50", "%s dance songs", "%s pop", "%s old classics", "latest %s", "best of %s", "%s chill songs"]
 
 ARTIST_SEEDS = {
     "English": ["Ed Sheeran", "Taylor Swift", "The Weeknd", "Dua Lipa", "Justin Bieber", "Billie Eilish", "Coldplay", "Imagine Dragons", "Bruno Mars", "Ariana Grande", "Adele", "Maroon 5", "Post Malone", "Selena Gomez", "Charlie Puth", "Shawn Mendes", "Harry Styles", "Sia", "Eminem", "Rihanna", "Linkin Park", "OneRepublic", "Lady Gaga", "Katy Perry", "Sam Smith", "Alan Walker", "Calvin Harris", "Drake", "Lana Del Rey", "Olivia Rodrigo"],
