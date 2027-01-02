@@ -7,7 +7,6 @@ function load(key, fallback) {
 }
 function save(key, value) {
   try { localStorage.setItem("eva_" + key, JSON.stringify(value)); } catch (_) {}
-  if (typeof onSave === "function") onSave(key); // sync.js
 }
 
 const state = {
@@ -880,14 +879,9 @@ $("aboutSite").onclick = () => {
     el("p", { className: "muted", textContent: "FreeSong is a web music player. Search, listen, like songs and follow artists. It does not host or upload audio files." }),
     el("a", { className: "setting", href: "/legal", textContent: "Disclaimer, privacy and terms" }));
 };
-// Clears the saved library on the server (when signed in) and everything in this browser.
-$("deleteAccount").onclick = async () => {
-  if (!confirm("Delete your likes, follows, history and settings from this browser and your account?")) return;
-  if (user?.token) {
-    clearTimeout(syncTimer);
-    await syncJob;
-    try { await call("DELETE"); } catch (_) { return toast("Couldn't delete the saved library. Try again."); }
-  } else if (user) return toast("Sign in again first, so your saved library is deleted too.");
+// Nothing is stored per account on the server, so this clears the browser (including the sign-in).
+$("deleteAccount").onclick = () => {
+  if (!confirm("Delete your likes, follows, history and settings from this browser?")) return;
   try { Object.keys(localStorage).filter((k) => k.startsWith("eva_")).forEach((k) => localStorage.removeItem(k)); } catch (_) {}
   location.reload();
 };
@@ -977,7 +971,6 @@ async function signedIn({ credential }) {
     save("profile", state.profile);
   }
   drawAccount();
-  syncNow(true);
   renderMe();
   $("sheet").hidden = true;
   toast("Signed in as " + user.email);
@@ -987,14 +980,12 @@ $("account").onclick = async () => {
   const body = $("sheetBody");
   if (user) {
     body.append(el("p", { textContent: user.name }), el("p", { className: "muted", textContent: user.email }),
-      el("p", { className: "muted", textContent: user.token ? syncStatus : "Sign in again below to sync your library." }),
-      el("button", { className: "setting danger", textContent: "Sign out", onclick: async () => {
-        await syncNow();
+      el("button", { className: "setting danger", textContent: "Sign out", onclick: () => {
         try { localStorage.removeItem("eva_google"); } catch (_) {}
         window.google?.accounts.id.disableAutoSelect();
         location.reload();
       } }));
-    if (user.token) return;
+    return;
   }
   if (!clientId) return body.append(el("p", { className: "muted", textContent: "Gmail sign-in isn't set up yet." }));
   const box = el("div", { className: "gbox" });

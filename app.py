@@ -14,7 +14,6 @@ from flask import Flask, jsonify, redirect, render_template, request
 
 from admin import admin_pages, record_visit
 from seeds import ARTIST_SEEDS, TEMPLATES
-from sync import make_token, sync_pages
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024
@@ -422,7 +421,6 @@ def this_year():
     return time.gmtime(time.time() + 19800).tm_year  # India date
 
 admin_pages(app, allowed)
-sync_pages(app, allowed)
 
 
 @app.post("/api/visit")
@@ -441,7 +439,7 @@ def home():
 
 @app.post("/api/login")
 def api_login():
-    """Checks the Google ID token with Google and returns the basic profile and a sync token."""
+    """Checks the Google ID token with Google and returns the basic profile. Nothing is stored."""
     data = request.get_json(silent=True)
     token = data.get("credential") if isinstance(data, dict) else None
     ip = request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[-1].strip()
@@ -458,7 +456,7 @@ def api_login():
             or info.get("iss") not in ("accounts.google.com", "https://accounts.google.com")):
         return jsonify(error="rejected"), 401
     return jsonify(name=info.get("name") or info["email"].split("@")[0], email=info["email"],
-                   picture=info.get("picture", ""), token=make_token(info.get("sub")))
+                   picture=info.get("picture", ""))
 
 
 @app.get("/googlef8847726e314412a.html")
