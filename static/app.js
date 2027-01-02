@@ -975,24 +975,39 @@ async function signedIn({ credential }) {
   $("sheet").hidden = true;
   toast("Signed in as " + user.email);
 }
+function signOut() {
+  try { localStorage.removeItem("eva_google"); } catch (_) {}
+  window.google?.accounts.id.disableAutoSelect();
+  location.reload();
+}
+const logo = () => el("img", { className: "auth-logo", src: "/static/logo.png", alt: "" });
 $("account").onclick = async () => {
-  openSheet(user ? "Your account" : "Sign in");
+  openSheet(user ? "Your account" : "");
   const body = $("sheetBody");
+  const view = el("div", { className: "auth" });
+  body.append(view);
   if (user) {
-    body.append(el("p", { textContent: user.name }), el("p", { className: "muted", textContent: user.email }),
-      el("button", { className: "setting danger", textContent: "Sign out", onclick: () => {
-        try { localStorage.removeItem("eva_google"); } catch (_) {}
-        window.google?.accounts.id.disableAutoSelect();
-        location.reload();
-      } }));
+    const initial = el("b", { className: "auth-photo", textContent: user.name.charAt(0).toUpperCase() });
+    view.append(
+      user.picture ? el("img", { className: "auth-photo", src: user.picture, alt: "", referrerPolicy: "no-referrer", onerror: (e) => e.target.replaceWith(initial) }) : initial,
+      el("h3", { textContent: user.name }), el("p", { className: "muted", textContent: user.email }),
+      el("button", { className: "auth-out", textContent: "Sign out", onclick: signOut }));
     return;
   }
-  if (!clientId) return body.append(el("p", { className: "muted", textContent: "Gmail sign-in isn't set up yet." }));
   const box = el("div", { className: "gbox" });
-  body.append(box);
+  const legal = el("p", { className: "auth-legal" }, "By signing in you agree to our ",
+    el("a", { href: "/legal#terms", textContent: "Terms of Use" }), " and ",
+    el("a", { href: "/legal#privacy", textContent: "Privacy Policy" }), ".");
+  view.append(logo(), el("h3", { textContent: "Welcome to FreeSong" }),
+    el("p", { className: "muted", textContent: "Sign in with Google to personalise your profile." }),
+    box, el("button", { className: "auth-skip", textContent: "Continue without signing in", onclick: () => ($("sheet").hidden = true) }), legal);
+  if (!clientId) return (box.textContent = "Gmail sign-in isn't set up yet.");
+  box.textContent = "Loading…";
   try {
     await loadGsi();
-    google.accounts.id.renderButton(box, { theme: "filled_black", size: "large", shape: "pill", text: "signin_with" });
+    box.textContent = "";
+    google.accounts.id.renderButton(box, { theme: "filled_black", size: "large", shape: "pill", text: "continue_with",
+      width: Math.min(320, box.clientWidth || 280) });
   } catch (_) { box.textContent = "Couldn't reach Google. Check your connection."; }
 };
 drawAccount();
