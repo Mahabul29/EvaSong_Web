@@ -25,7 +25,8 @@ app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SECURE=True, SESS
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODELS = [m for m in (os.getenv("GEMINI_MODEL", "").strip(), "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-3.6-flash") if m]
 APK_URL = os.getenv("APK_URL", "").strip() or "https://systematic-kelsy-mahavayst-c729839e.koyeb.app/dl/8046"
-GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+# A client ID is public. The client secret must never go in the code.
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip() or "225039240395-lumbigt6ddju2j6siuu1g4ka5mubm9ps.apps.googleusercontent.com"
 TELEGRAM_URL = os.getenv("TELEGRAM_URL", "https://t.me/+8pRE58uYZZIzYjJl")
 
 # Same music APIs the Android app uses. The first one that answers wins.
