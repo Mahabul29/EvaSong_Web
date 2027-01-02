@@ -169,10 +169,24 @@ def api_get(path, params=None, parse=None):
     return []
 
 
+# Altered versions of a song. Originals go first, unless the search asks for one of these.
+VARIANT = re.compile(r"\blo[\s-]?fi\b|\bslowed\b|\breverb\b|\bre-?mix(ed)?\b|\bmash[\s-]?up\b|\bsped[\s-]?up\b"
+                     r"|\b8d\b|\bkaraoke\b|\binstrumental\b|\bcover version\b|[(\[]cover\b", re.I)
+
+
+def is_variant(song):
+    return bool(VARIANT.search(f"{song['title']} | {song['album']}"))
+
+
+def originals(songs):
+    return [s for s in songs if not is_variant(s)]
+
+
 def search_songs(query, limit=20, page=1):
     def build():
         return api_get("/api/search/songs", {"query": query, "limit": limit, "page": page}, parse_songs)
-    return cached(("search", query.lower(), limit, page), 900, build)
+    songs = cached(("search", query.lower(), limit, page), 900, build)
+    return songs if VARIANT.search(query) else sorted(songs, key=is_variant)
 
 
 # ---------- artists and Up Next (same logic as the app) ----------
@@ -200,7 +214,7 @@ def artist_photo(name):
 
 
 def in_language(songs, language):
-    return [s for s in songs if s["language"] in ("", language.lower())]
+    return [s for s in originals(songs) if s["language"] in ("", language.lower())]
 
 
 def random_songs(language, count=30):
@@ -369,13 +383,13 @@ def gemini_picks(prompt):
 
 def resolve(pick):
     title, artist = pick
-    found = search_songs(f"{title} {artist}".strip(), limit=3)
+    found = search_songs(f"{title} {artist}".strip(), limit=10)
     return next((s for s in found if title.lower() in s["title"].lower()), found[0] if found else None)
 
 
 def fallback_mix(language):
     query = random.choice([f"Top {language} songs", f"Latest {language} hits", f"{language} romantic songs"])
-    songs = list(search_songs(query, limit=30))
+    songs = originals(search_songs(query, limit=30))
     random.shuffle(songs)
     return songs[:20]
 
@@ -385,7 +399,7 @@ def taste_mix(language, artists, avoid):
     seen = {a.lower() for a in avoid}
     songs = {}
     for artist in artists[:4]:
-        for song in search_songs(f"{artist} {language}", limit=10):
+        for song in originals(search_songs(f"{artist} {language}", limit=20)):
             first = song["artist"].split(",")[0].strip()
             if song["language"] in ("", language.lower()) and f"{song['title']} - {first}".lower() not in seen:
                 songs[song["id"]] = song
